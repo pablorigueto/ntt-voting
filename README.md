@@ -153,7 +153,7 @@ unico comando para toda a verificacao.
 PHPUnit funcional com MySQL 8.4, qualidade/build Next.js, OpenAPI, Playwright
 mock e um E2E full-stack com Drupal, OAuth PKCE e Next reais. O job
 `Required gate` consolida o resultado. As Actions possuem permissao somente de
-leitura, estao fixadas por SHA e sao mantidas pelo Dependabot.
+leitura, estao fixadas por SHA e suas atualizacoes exigem revisao explicita.
 
 O CI nao requer chaves OAuth ou credenciais de producao. Antes do push, o mesmo
 gate pode ser exercitado com `lando qa`; a higiene de arquivos e secrets tambem

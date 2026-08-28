@@ -44,4 +44,4 @@ versionavel e para uma evidencia automatizada ou operacional reproduzivel.
 - Persistencia: dump gzip inspecionado e importado em banco temporario isolado.
 - Operacao: config sync sem diferencas, Redis, health checks e diagnostico Drush.
 - Higiene: nenhum `.module`, token, chave privada ou caminho pessoal na entrega.
-- CI: Actions fixadas por SHA, permissao read-only, Dependabot e gate agregado.
+- CI: Actions fixadas por SHA, permissao read-only, auditorias de lockfile e gate agregado.

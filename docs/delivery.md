@@ -78,6 +78,6 @@ Depois do primeiro push:
 
 1. confirme a execucao verde em GitHub Actions;
 2. proteja a branch principal exigindo `Required gate`;
-3. habilite Dependabot alerts, secret scanning e push protection quando disponiveis;
+3. habilite alertas de vulnerabilidade, secret scanning e push protection quando disponiveis;
 4. revise as evidencias em `docs/test-reports/phase10-final-audit.md`;
 5. revise os controles em `docs/security-checklist.md`.

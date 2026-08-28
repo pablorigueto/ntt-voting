@@ -20,7 +20,7 @@ dependesse do Lando ou de secrets locais reduziria portabilidade e seguranca.
 - Usar somente mocks e secrets de teste no E2E; nenhum secret do repositorio e necessario.
 - Preservar diagnosticos por sete dias apenas quando um teste falha.
 - Fixar Redocly no `package-lock.json`, eliminando download dinamico durante o gate.
-- Executar auditor de higiene antes das analises e manter pins via Dependabot.
+- Executar auditor de higiene antes das analises e revisar explicitamente toda alteracao dos pins.
 - Cancelar execucoes obsoletas da mesma ref e limitar o tempo de cada job.
 
 ## Consequencias

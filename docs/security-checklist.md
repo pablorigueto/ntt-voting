@@ -57,15 +57,15 @@ de producao.
 - [x] Workflow usa `pull_request`, nunca `pull_request_target`, e nao executa secrets reais.
 - [x] Jobs possuem timeout e concorrencia cancela execucoes obsoletas.
 - [x] Artefatos de falha usam somente dados mock, retencao de sete dias e nao incluem `.env` ou session store.
-- [x] Dependabot cobre Composer, npm e GitHub Actions semanalmente.
+- [x] Composer e npm possuem auditoria de vulnerabilidades no CI e lockfiles versionados.
 
 ## Configuracao recomendada ao publicar no GitHub
 
 - [ ] Exigir o check `Required gate` na branch principal.
 - [ ] Exigir pull request e ao menos uma revisao antes do merge.
 - [ ] Bloquear force push e exclusao da branch principal.
-- [ ] Ativar secret scanning, push protection e Dependabot alerts quando disponiveis.
-- [ ] Revisar e aprovar atualizacoes de Actions antes do merge, mesmo com Dependabot.
+- [ ] Ativar secret scanning, push protection e alertas de vulnerabilidade quando disponiveis.
+- [ ] Revisar e aprovar atualizacoes dos SHAs de Actions antes do merge.
 
 Os cinco itens acima dependem das configuracoes do repositorio remoto e nao podem
 ser aplicados por codigo local. Nenhum secret de producao e necessario para o CI.

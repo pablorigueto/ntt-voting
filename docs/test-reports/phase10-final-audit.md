@@ -129,7 +129,7 @@ plataforma depois da publicacao:
 1. observar a execucao hospedada da branch `main`;
 2. confirmar o status consolidado `Required gate`;
 3. exigir o status `Required gate` na branch principal;
-4. habilitar secret scanning, push protection e Dependabot alerts no repositorio.
+4. habilitar secret scanning, push protection e alertas de vulnerabilidade no repositorio.
 
 Esses controles dependem do estado remoto e complementam o aceite local
 registrado neste relatorio.

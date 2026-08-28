@@ -629,7 +629,7 @@ Evidencias de implementacao:
 
 - GitHub Actions separa qualidade backend, testes Drupal/MySQL, frontend, OpenAPI, E2E mock e E2E full-stack real; o job `Required gate` exige todos os resultados.
 - Workflow usa `contents: read`, `pull_request` sem `pull_request_target`, Actions fixadas por SHA, timeouts, cancelamento de run obsoleto e nenhum secret real.
-- Dependabot cobre Composer, npm e GitHub Actions; Redocly 2.48.0 passou a fazer parte do lockfile em vez de download dinamico.
+- Composer e npm sao auditados no CI; Redocly 2.48.0 faz parte do lockfile e atualizacoes de Actions exigem revisao explicita dos SHAs.
 - Parser YAML e actionlint 1.7.12 com ShellCheck aprovaram o workflow sem achados.
 - A estrategia CI de BrowserTestBase foi simulada com PHP built-in server e MySQL: teste funcional aprovado em 1m34s.
 - O auditor `scripts/check-delivery-hygiene.php` passou na entrega e falhou corretamente diante de um fixture temporario com caminho pessoal.
