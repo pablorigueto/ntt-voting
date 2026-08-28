@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { PendingNavigationLink } from "@/components/pending-navigation-link";
 import type { QuestionSummary } from "@/lib/drupal/schemas";
 import styles from "@/components/components.module.css";
 
@@ -26,10 +25,25 @@ export function QuestionCard({ question }: QuestionCardProps) {
           ? "Escolha uma alternativa e confirme seu voto de forma segura."
           : "A pergunta continua disponível para consulta, mas não aceita votos agora."}
       </p>
-      <Link className={styles.cardLink} href={`/questions/${question.id}`}>
+      <PendingNavigationLink
+        className={styles.cardLink}
+        href={`/questions/${question.id}`}
+        loadingDescription={question.accepting_votes
+          ? "Carregando a pergunta e as alternativas."
+          : "Carregando os detalhes da pergunta."
+        }
+        loadingTitle={question.accepting_votes
+          ? "Abrindo a votação"
+          : "Abrindo a pergunta"
+        }
+        pendingLabel={question.accepting_votes
+          ? "Abrindo votação…"
+          : "Abrindo pergunta…"
+        }
+      >
         {question.accepting_votes ? "Acessar votação" : "Ver pergunta"}{" "}
         <span aria-hidden="true">→</span>
-      </Link>
+      </PendingNavigationLink>
     </article>
   );
 }

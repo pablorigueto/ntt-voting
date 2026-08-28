@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const drupalPublicUrl = readDrupalPublicUrl();
 
@@ -21,47 +22,55 @@ const securityHeaders = [
   },
 ] as const;
 
-const nextConfig: NextConfig = {
-  allowedDevOrigins: ["frontend.nttdata-voting.lndo.site"],
-  images: {
-    remotePatterns: [
-      {
-        hostname: drupalPublicUrl.hostname,
-        pathname: "/sites/default/files/**",
-        port: drupalPublicUrl.port,
-        protocol: protocolWithoutColon(drupalPublicUrl),
-      },
-      {
-        hostname: "127.0.0.1",
-        pathname: "/media/**",
-        port: "4400",
-        protocol: "http",
-      },
-    ],
-  },
-  poweredByHeader: false,
-  reactStrictMode: true,
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
-  async headers() {
-    return [
-      {
-        headers: [...securityHeaders],
-        source: "/:path*",
-      },
-      {
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: "default-src 'none'; frame-ancestors 'none'",
-          },
-        ],
-        source: "/api/:path*",
-      },
-    ];
-  },
-};
+export default function createNextConfig(phase: string): NextConfig {
+  return {
+    allowedDevOrigins: ["frontend.nttdata-voting.lndo.site"],
+    images: {
+      remotePatterns: [
+        {
+          hostname: drupalPublicUrl.hostname,
+          pathname: "/sites/default/files/**",
+          port: drupalPublicUrl.port,
+          protocol: protocolWithoutColon(drupalPublicUrl),
+        },
+        {
+          hostname: "127.0.0.1",
+          pathname: "/media/**",
+          port: "4400",
+          protocol: "http",
+        },
+      ],
+    },
+    poweredByHeader: false,
+    reactStrictMode: true,
+    distDir: resolveDistributionDirectory(phase),
+    async headers() {
+      return [
+        {
+          headers: [...securityHeaders],
+          source: "/:path*",
+        },
+        {
+          headers: [
+            {
+              key: "Content-Security-Policy",
+              value: "default-src 'none'; frame-ancestors 'none'",
+            },
+          ],
+          source: "/api/:path*",
+        },
+      ];
+    },
+  };
+}
 
-export default nextConfig;
+function resolveDistributionDirectory(phase: string): string {
+  if (process.env.NEXT_DIST_DIR) {
+    return process.env.NEXT_DIST_DIR;
+  }
+
+  return phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next";
+}
 
 function readDrupalPublicUrl(): URL {
   const url = new URL(

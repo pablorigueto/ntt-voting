@@ -62,13 +62,21 @@ describe("VoteForm", () => {
       <VoteForm options={OPTIONS} questionId={QUESTION_ID} showResults />,
     );
 
-    await userEvent.click(screen.getByRole("radio", { name: /Opção A/ }));
+    const selectedRadio = screen.getByRole("radio", { name: /Opção A/ });
+    const confirmButton = screen.getByRole("button", { name: "Confirmar voto" });
+    await userEvent.click(selectedRadio);
     const form = container.querySelector("form");
     expect(form).not.toBeNull();
     fireEvent.submit(form!);
     fireEvent.submit(form!);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(form).toHaveAttribute("aria-busy", "true");
+    expect(confirmButton).toBeDisabled();
+    expect(confirmButton).toHaveTextContent("Registrando…");
+    expect(selectedRadio).toBeDisabled();
+    expect(screen.getByRole("status", { name: "Registrando seu voto" }))
+      .toHaveTextContent("apenas um voto");
     const request = fetchMock.mock.calls[0]![1]!;
     const headers = request.headers as Record<string, string>;
     expect(headers["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
@@ -85,7 +93,10 @@ describe("VoteForm", () => {
       ),
     );
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: "Voto confirmado" })).toBeDisabled();
+    expect(confirmButton).toBeDisabled();
+    expect(confirmButton).toHaveTextContent("Voto confirmado");
+    expect(screen.getByRole("status", { name: "Voto confirmado" }))
+      .toHaveTextContent("Atualizando o resultado");
   });
 
   it("shows the safe BFF error and enables a retry", async () => {
@@ -109,5 +120,31 @@ describe("VoteForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas");
     expect(screen.getByRole("button", { name: "Confirmar voto" })).toBeEnabled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("form")).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("explains the final refresh when results are private", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            message: "Voto registrado com sucesso.",
+            replayed: false,
+            requestId: "66666666-6666-4666-8666-666666666666",
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    render(<VoteForm options={OPTIONS} questionId={QUESTION_ID} showResults={false} />);
+
+    await userEvent.click(screen.getByRole("radio", { name: /Opção A/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar voto" }));
+
+    expect(await screen.findByRole("status", { name: "Voto confirmado" }))
+      .toHaveTextContent("Finalizando a atualização da pergunta");
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });

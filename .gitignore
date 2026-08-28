@@ -26,6 +26,7 @@ backend/.phpstan.cache/
 # Next.js generated dependencies and output.
 frontend/node_modules/
 frontend/.next/
+frontend/.next-dev/
 frontend/.next-e2e/
 frontend/.next-full-stack/
 frontend/out/

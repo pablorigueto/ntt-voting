@@ -30,10 +30,16 @@ describe("browser token boundary", () => {
   });
 
   it("starts OAuth with one document navigation instead of a prefetchable Link", async () => {
-    const source = await readFile(resolve("src/app/login/page.tsx"), "utf8");
+    const pageSource = await readFile(resolve("src/app/login/page.tsx"), "utf8");
+    const actionSource = await readFile(
+      resolve("src/components/auth-actions.tsx"),
+      "utf8",
+    );
 
-    expect(source).toMatch(/<a[^>]*href=\{`\/api\/auth\/login/);
-    expect(source).not.toMatch(/<Link[^>]*href=\{`\/api\/auth\/login/);
+    expect(pageSource).toContain("<AuthRedirectLink");
+    expect(pageSource).toMatch(/href=\{`\/api\/auth\/login/);
+    expect(actionSource).toMatch(/<a[\s\S]*href=\{href\}/);
+    expect(actionSource).not.toContain('from "next/link"');
   });
 
   it("authenticates BFF requests before consuming their bodies", async () => {

@@ -53,6 +53,25 @@ O Proxy faz a rejeicao otimista de cookies ausentes, invalidos ou expirados ante
 da renderizacao. A verificacao autoritativa no Redis permanece nos Server
 Components e Route Handlers, preservando revogacao e defesa em profundidade.
 
+Operacoes perceptivelmente demoradas possuem feedback explicito e reutilizavel.
+Login e logout preservam navegacao HTML e POST nativos, mas exibem uma tela de
+espera antes da troca de documento. A abertura de uma pergunta usa
+`PendingNavigationLink`: continua sendo um link real do Next, com `href`,
+prefetch e fallback sem JavaScript, mas o clique primario sem modificadores
+adquire uma trava sincrona, pinta o feedback e somente entao chama
+`router.push()`. Cliques com Ctrl/Cmd/Shift/Alt e os demais comportamentos
+nativos do link nao sao interceptados; uma restauracao pelo bfcache limpa o
+estado pendente. O voto marca o formulario com `aria-busy`, bloqueia repeticoes
+e mantem o feedback durante o POST e o `router.refresh()`. Uma unica live region
+anuncia cada transicao. Overlays bloqueantes sao portados para `document.body`,
+marcam temporariamente os demais elementos como `inert` e recebem o foco; o
+estado anterior e restaurado quando a operacao falha ou termina na mesma pagina.
+`prefers-reduced-motion` reduz as animacoes sem remover a mensagem textual.
+
+O servidor de desenvolvimento grava em `.next-dev`; builds e os dois E2E usam
+`.next`, `.next-e2e` e `.next-full-stack`. Essa separacao impede que qualidade
+ou testes removam o cache usado pelo `next dev` que atende a URL local.
+
 ### Persistencia
 
 `Question`, `QuestionOption` e `Vote` sao Content Entities com tabelas proprias.

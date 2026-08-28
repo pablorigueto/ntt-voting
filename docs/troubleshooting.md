@@ -80,11 +80,15 @@ lando project-setup
 O rebuild preserva o banco. Para validar a entrega em isolamento, siga o roteiro
 de `docs/delivery.md`.
 
-## Next responde 500 depois de `lando npm ci`
+## Next responde 500 depois de alterar dependencias
 
 Nao substitua `node_modules` enquanto o processo `next dev` esta compilando. Se
 isso ocorrer, a instalacao pode terminar corretamente, mas o processo antigo
 mantem referencias para arquivos removidos e registra `Module not found`.
+
+Desenvolvimento, build e E2E usam caches separados: `.next-dev`, `.next`,
+`.next-e2e` e `.next-full-stack`. Assim, `lando qa` pode construir a aplicacao
+sem apagar os artefatos do servidor de desenvolvimento.
 
 No fluxo normal, use `lando rebuild -y`: o build instala dependencias antes do
 marcador que libera o Next. Se um `npm ci` manual ja foi executado, reinicie o
@@ -93,6 +97,10 @@ ambiente depois que ele terminar:
 ```bash
 lando restart
 ```
+
+Se o processo foi interrompido durante uma escrita e o Turbopack ainda acusar
+cache inconsistente, pare o ambiente, remova somente `frontend/.next-dev` e
+inicie novamente. Esse diretorio contem apenas artefatos gerados.
 
 Confirme `/login` com status 200 e verifique somente os logs posteriores ao
 restart. Nao trate os erros anteriores a reinicializacao como falhas novas.

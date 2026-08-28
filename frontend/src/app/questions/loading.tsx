@@ -8,7 +8,9 @@ export default function QuestionsLoading() {
         <div>
           <p className="eyebrow">Sua voz conta</p>
           <h1>Votações disponíveis</h1>
-          <p>Buscando as perguntas abertas para você.</p>
+          <p aria-live="polite" role="status">
+            Buscando as perguntas abertas para você.
+          </p>
         </div>
       </header>
       <QuestionListSkeleton />

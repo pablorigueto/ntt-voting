@@ -2,7 +2,7 @@
 
 - Data da revisao final: 28/08/2026
 - Ambiente: Lando 3.26.9, Drupal 11.4.5, PHP 8.4.22, MySQL 8.4, Redis 8, Node 24 e Next.js 16.3.3
-- Status: codigo e entrega local concluidos; workflow preparado para validacao hospedada
+- Status: codigo, entrega local e workflow hospedado concluidos
 
 ## Resultado executivo
 
@@ -29,12 +29,21 @@ compartilhassem tabelas Simpletest. Todos os blocos terminaram com codigo zero.
 | Isolamento PHPUnit | zero databases, usuarios ou tabelas `test*` residuais |
 | npm audit | zero vulnerabilidades |
 | ESLint + TypeScript strict | aprovados |
-| Vitest/Testing Library | 16 arquivos, 49 testes |
+| Vitest/Testing Library | 18 arquivos, 56 testes |
 | Next.js production build | aprovado |
 | OpenAPI 3.1/Redocly | valido, sem warnings |
 | Redis namespace helper | 2 testes; canario externo preservado |
-| Playwright mock | 6 testes desktop/mobile |
+| Playwright mock | 8 testes desktop/mobile |
 | Playwright full-stack | 1 jornada real aprovada |
+
+Os testes de interface incluem respostas deliberadamente retidas para comprovar
+que login, abertura da votacao e voto exibem feedback antes da conclusao da
+rede. O primeiro dos quatro cenarios Playwright agora percorre essas tres
+transicoes sob atraso em desktop e mobile. A abertura preserva um link real com
+prefetch e fallback, bloqueia repeticoes antes de `router.push()`, nao intercepta
+cliques modificados e limpa a trava quando a pagina volta pelo bfcache. O voto
+permanece bloqueado e visivelmente ocupado ate a atualizacao server-side
+terminar; os estados pendentes foram analisados com Axe.
 
 O E2E full-stack cria um eleitor Drupal novo pela interface administrativa,
 autentica pelo Authorization Code com PKCE, percorre o BFF Next/Redis, carrega a
@@ -118,8 +127,8 @@ entregue exclui integralmente o watchdog.
 O workflow separa qualidade backend, testes Drupal/MySQL, frontend, OpenAPI,
 Playwright mock e Playwright full-stack. Os dois jobs de navegador provisionam
 Redis real, e o job `Required gate` consolida todos os resultados. Os gates
-equivalentes foram executados localmente; a execucao hospedada e as configuracoes
-do repositorio sao evidencias operacionais consultadas no proprio GitHub.
+equivalentes foram executados localmente. As execucoes hospedadas da branch
+`main` consolidam os seis jobs no `Required gate`.
 
 ## Publicacao no GitHub
 

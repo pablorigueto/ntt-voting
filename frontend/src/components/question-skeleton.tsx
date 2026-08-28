@@ -2,7 +2,7 @@ import styles from "@/components/components.module.css";
 
 export function QuestionListSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando votações" className={styles.skeletonGrid}>
+    <div aria-hidden="true" className={styles.skeletonGrid}>
       {[0, 1, 2].map((item) => (
         <div className={styles.skeletonCard} key={item}>
           <span className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
@@ -17,7 +17,7 @@ export function QuestionListSkeleton() {
 
 export function QuestionDetailSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando pergunta" className={styles.detailSkeleton}>
+    <div aria-hidden="true" className={styles.detailSkeleton}>
       <span className={`${styles.skeletonLine} ${styles.skeletonShort}`} />
       <span className={`${styles.skeletonLine} ${styles.skeletonHeading}`} />
       <div className={styles.skeletonOptions}>

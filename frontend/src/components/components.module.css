@@ -75,9 +75,15 @@
   font-weight: 700;
 }
 
-.headerAction:hover {
+.headerAction:hover:not(:disabled):not([aria-disabled="true"]) {
   background: rgba(255, 255, 255, 0.1);
   border-color: #fff;
+}
+
+.headerAction:disabled,
+.headerAction[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.78;
 }
 
 .authPlaceholder {
@@ -392,19 +398,87 @@
   border-left-color: var(--red-600);
 }
 
-.feedback_success {
-  color: #145333;
-  background: var(--green-100);
-  border-left-color: var(--green-700);
-}
-
 .spinner {
   width: 17px;
   height: 17px;
+  display: inline-block;
+  flex: 0 0 auto;
   border: 2px solid rgba(255, 255, 255, 0.45);
   border-top-color: #fff;
   border-radius: 50%;
   animation: spin 700ms linear infinite;
+}
+
+.loadingOverlay,
+.loadingPage {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.loadingOverlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  background: rgba(0, 37, 63, 0.76);
+  backdrop-filter: blur(6px);
+  cursor: wait;
+}
+
+.loadingPage {
+  min-height: calc(100vh - 168px);
+}
+
+.routeLoadingStatus {
+  margin-bottom: 18px;
+  color: var(--blue-700);
+  font-weight: 750;
+}
+
+.loadingPanel {
+  width: min(100%, 460px);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: clamp(24px, 5vw, 34px);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid rgba(0, 104, 166, 0.28);
+  border-radius: var(--radius-medium);
+  box-shadow: 0 24px 70px rgba(0, 28, 48, 0.3);
+}
+
+.loadingSpinner {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border: 5px solid var(--blue-100);
+  border-top-color: var(--blue-700);
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.loadingContent {
+  min-width: 0;
+}
+
+.loadingContent strong {
+  display: block;
+  color: var(--blue-950);
+  font-size: 1.2rem;
+}
+
+.loadingContent p {
+  margin-top: 3px;
+  color: var(--text-muted);
+}
+
+.loadingContent small {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
 }
 
 @keyframes spin {
@@ -595,6 +669,11 @@
   }
 
   .statePanel {
+    flex-direction: column;
+  }
+
+  .loadingPanel {
+    align-items: flex-start;
     flex-direction: column;
   }
 }

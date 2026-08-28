@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
 
 import styles from "@/components/components.module.css";
+import { LoadingOverlay } from "@/components/loading-overlay";
 import type { QuestionOption } from "@/lib/drupal/schemas";
 import { voteFailureSchema, voteSuccessSchema } from "@/lib/http/client-schemas";
 
@@ -31,7 +32,7 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
   const attempt = useRef<IdempotentAttempt | null>(null);
   const [selectedOption, setSelectedOption] = useState("");
   const [state, setState] = useState<SubmissionState>(INITIAL_STATE);
-  const disabled = state.kind === "pending" || state.kind === "success";
+  const busy = state.kind === "pending" || state.kind === "success";
 
   async function submitVote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +84,7 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
         kind: "success",
         message: showResults
           ? `${success.data.message} Atualizando o resultado…`
-          : success.data.message,
+          : `${success.data.message} Finalizando a atualização da pergunta…`,
         requestId: success.data.requestId,
       });
       succeeded = true;
@@ -111,8 +112,13 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
   }
 
   return (
-    <form className={styles.voteForm} onSubmit={submitVote}>
-      <fieldset disabled={disabled}>
+    <form
+      aria-busy={busy}
+      aria-label="Formulário de votação"
+      className={styles.voteForm}
+      onSubmit={submitVote}
+    >
+      <fieldset disabled={busy}>
         <legend>Escolha uma opção</legend>
         <p className={styles.fieldHint}>Você poderá votar apenas uma vez nesta pergunta.</p>
         <div className={styles.optionGrid}>
@@ -148,12 +154,12 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
         </div>
       </fieldset>
 
-      <div aria-atomic="true" aria-live="polite" className={styles.formFeedback}>
-        {state.message ? (
-          <div className={`${styles.feedbackMessage} ${styles[`feedback_${state.kind}`]}`} role={state.kind === "error" ? "alert" : "status"}>
+      <div className={styles.formFeedback}>
+        {state.kind === "error" && state.message ? (
+          <div className={`${styles.feedbackMessage} ${styles.feedback_error}`} role="alert">
             <span>{state.message}</span>
             {state.requestId ? <small>Referência: {state.requestId}</small> : null}
-            {state.kind === "error" && state.message.includes("sessão") ? (
+            {state.message.includes("sessão") ? (
               <Link href={`/login?returnTo=${encodeURIComponent(`/questions/${questionId}`)}`}>
                 Entrar novamente
               </Link>
@@ -162,7 +168,7 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
         ) : null}
       </div>
 
-      <button className="button buttonPrimary" disabled={disabled} type="submit">
+      <button className="button buttonPrimary" disabled={busy} type="submit">
         {state.kind === "pending" ? (
           <><span aria-hidden="true" className={styles.spinner} /> Registrando…</>
         ) : state.kind === "success" ? (
@@ -171,6 +177,19 @@ export function VoteForm({ options, questionId, showResults }: VoteFormProps) {
           "Confirmar voto"
         )}
       </button>
+
+      {state.kind === "pending" ? (
+        <LoadingOverlay
+          description="Estamos validando sua escolha e garantindo que apenas um voto seja registrado."
+          title="Registrando seu voto"
+        />
+      ) : state.kind === "success" ? (
+        <LoadingOverlay
+          description={state.message ?? "Atualizando a pergunta e o resultado."}
+          requestId={state.requestId}
+          title="Voto confirmado"
+        />
+      ) : null}
     </form>
   );
 }

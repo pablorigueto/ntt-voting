@@ -51,7 +51,7 @@ export default defineConfig({
       command: "node tests/e2e/start-next.mjs",
       env: appEnvironment,
       reuseExistingServer: false,
-      timeout: 60_000,
+      timeout: 90_000,
       url: "http://localhost:3001/login",
     },
   ],

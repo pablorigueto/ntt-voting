@@ -5,6 +5,119 @@ test.beforeEach(async ({ request }) => {
   await request.post("http://127.0.0.1:4400/__reset");
 });
 
+test("login, abertura e voto mostram feedback durante operações demoradas", async ({ page }) => {
+  const questionPath = "/questions/11111111-1111-4111-8111-111111111111";
+  let releaseQuestion: (() => void) | undefined;
+  const questionCanContinue = new Promise<void>((resolve) => {
+    releaseQuestion = resolve;
+  });
+  let markQuestionRequestStarted: (() => void) | undefined;
+  const questionRequestStarted = new Promise<void>((resolve) => {
+    markQuestionRequestStarted = resolve;
+  });
+  await page.route(`**${questionPath}**`, async (route) => {
+    markQuestionRequestStarted?.();
+    await questionCanContinue;
+    await route.continue();
+  });
+
+  let releaseLogin: (() => void) | undefined;
+  const loginCanContinue = new Promise<void>((resolve) => {
+    releaseLogin = resolve;
+  });
+  await page.route("**/api/auth/login**", async (route) => {
+    await loginCanContinue;
+    await route.continue();
+  });
+
+  await page.goto("/login");
+  const loginFeedbackVisible = page.waitForFunction(() => {
+    const status = document.querySelector(
+      '[role="status"][aria-label="Conectando com segurança"]',
+    );
+
+    return status?.textContent?.includes("direcionado ao Drupal") === true;
+  });
+  await page.getByRole("link", { name: /Continuar para o Drupal/ }).evaluate(
+    (link: HTMLAnchorElement) => link.click(),
+  );
+  await loginFeedbackVisible;
+
+  releaseLogin?.();
+  await expect(page).toHaveURL(/\/questions$/);
+  await page.unroute("**/api/auth/login**");
+
+  const accessQuestion = page.getByRole("link", { name: /Acessar votação/ }).first();
+  await expect(accessQuestion).toHaveAttribute("href", questionPath);
+  const questionFeedbackVisible = page.waitForFunction(() => {
+    const status = document.querySelector(
+      '[role="status"][aria-label="Abrindo a votação"]',
+    );
+
+    return status !== null;
+  });
+  await accessQuestion.evaluate((link: HTMLAnchorElement) => link.click());
+  await Promise.all([questionFeedbackVisible, questionRequestStarted]);
+
+  const questionStatus = page.getByRole("status", { name: "Abrindo a votação" });
+  await expect(questionStatus).toBeVisible();
+  await expect(questionStatus).toBeFocused();
+  await expect
+    .poll(() =>
+      questionStatus.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return {
+          bottom: Math.round(bounds.bottom),
+          left: Math.round(bounds.left),
+          right: Math.round(bounds.right),
+          top: Math.round(bounds.top),
+        };
+      }),
+    )
+    .toEqual({
+      bottom: await page.evaluate(() => window.innerHeight),
+      left: 0,
+      right: await page.evaluate(() => window.innerWidth),
+      top: 0,
+    });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  releaseQuestion?.();
+  await expect(page).toHaveURL(new RegExp(`${questionPath}$`));
+  await page.unroute(`**${questionPath}**`);
+
+  const option = page.getByRole("radio", { name: /Automação/ });
+  await option.focus();
+  await page.keyboard.press("Space");
+  await expect(option).toBeChecked();
+
+  let releaseVote: (() => void) | undefined;
+  const voteCanContinue = new Promise<void>((resolve) => {
+    releaseVote = resolve;
+  });
+  await page.route("**/api/v1/questions/*/votes", async (route) => {
+    await voteCanContinue;
+    await route.continue();
+  });
+
+  await page.getByRole("button", { name: "Confirmar voto" }).evaluate(
+    (button: HTMLButtonElement) => button.click(),
+  );
+  const voteStatus = page.getByRole("status", { name: "Registrando seu voto" });
+  await expect(voteStatus).toBeVisible();
+  await expect(voteStatus).toBeFocused();
+  await expect(voteStatus).toContainText("apenas um voto");
+  const pendingVoteButton = page.locator(
+    'form[aria-label="Formulário de votação"] button[type="submit"]',
+  );
+  await expect(pendingVoteButton).toBeDisabled();
+  await expect(pendingVoteButton).toContainText("Registrando…");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  releaseVote?.();
+  await expect(page.getByText("Obrigado por participar")).toBeVisible();
+});
+
 test("login, listagem, voto e resultado mantêm tokens fora do navegador", async ({ context, page }) => {
   const cspErrors: string[] = [];
   page.on("console", (message) => {

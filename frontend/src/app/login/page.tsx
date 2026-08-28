@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import styles from "@/app/page.module.css";
+import { AuthRedirectLink } from "@/components/auth-actions";
 import { hasActiveSession } from "@/lib/auth/authorization";
 import { isSafeReturnPath } from "@/lib/auth/return-path";
 
@@ -38,12 +39,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         {errorMessage ? <p className={styles.loginError} role="alert">{errorMessage}</p> : null}
 
-        <a
+        <AuthRedirectLink
           className="button buttonPrimary buttonFull"
           href={`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`}
+          loadingDescription="Você será direcionado ao Drupal para informar suas credenciais."
+          loadingTitle="Conectando com segurança"
+          pendingLabel="Conectando…"
         >
           Continuar para o Drupal <span aria-hidden="true">→</span>
-        </a>
+        </AuthRedirectLink>
 
         <div className={styles.securityNote}>
           <span aria-hidden="true">✓</span>
