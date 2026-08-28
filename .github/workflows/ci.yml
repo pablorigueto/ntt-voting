@@ -1,0 +1,399 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  backend-quality:
+    name: Backend quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, gd, intl, mbstring, mysql, pdo_mysql, simplexml, xml, xmlwriter
+          coverage: none
+          tools: composer:v2
+        env:
+          fail-fast: true
+
+      - name: Audit delivery hygiene
+        run: php scripts/check-delivery-hygiene.php
+        working-directory: .
+
+      - name: Validate Composer metadata
+        run: composer validate --strict
+
+      - name: Audit Composer lockfile
+        run: composer audit --locked
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Enforce module structure
+        run: composer check:no-module
+
+      - name: Run PHPCS
+        run: composer lint
+
+      - name: Run PHPStan
+        run: composer analyse
+
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: drupal11
+          MYSQL_PASSWORD: drupal11
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_USER: drupal11
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, gd, intl, mbstring, mysql, pdo_mysql, simplexml, xml, xmlwriter
+          coverage: none
+          tools: composer:v2
+        env:
+          fail-fast: true
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: backend
+
+      - name: Prepare functional test directories
+        run: |
+          mkdir -p backend/web/sites/simpletest "${RUNNER_TEMP}/browser-output"
+          chmod -R ugo+rwX backend/web/sites/simpletest "${RUNNER_TEMP}/browser-output"
+
+      - name: Start Drupal test server
+        run: |
+          php -S 127.0.0.1:8080 .ht.router.php > "${RUNNER_TEMP}/drupal-server.log" 2>&1 &
+          for _ in {1..30}; do
+            if curl --fail --location --silent --show-error http://127.0.0.1:8080/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "${RUNNER_TEMP}/drupal-server.log"
+          exit 1
+        working-directory: backend/web
+
+      - name: Run PHPUnit
+        run: composer test
+        working-directory: backend
+        env:
+          BROWSERTEST_OUTPUT_DIRECTORY: ${{ runner.temp }}/browser-output
+          BROWSERTEST_OUTPUT_VERBOSE: 'false'
+          SIMPLETEST_BASE_URL: http://127.0.0.1:8080
+          SIMPLETEST_DB: mysql://drupal11:drupal11@127.0.0.1/drupal11
+
+      - name: Upload backend diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: backend-test-diagnostics
+          path: |
+            ${{ runner.temp }}/drupal-server.log
+            ${{ runner.temp }}/browser-output
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend-quality:
+    name: Frontend quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci --no-fund --no-update-notifier
+
+      - name: Audit npm lockfile
+        run: npm audit
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript
+        run: npm run typecheck
+
+      - name: Run Vitest
+        run: npm run test
+
+      - name: Build Next.js
+        run: npm run build
+
+  openapi:
+    name: OpenAPI contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci --no-fund --no-update-notifier
+
+      - name: Validate OpenAPI
+        run: npm run openapi
+
+  e2e:
+    name: Browser E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    services:
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci --no-fund --no-update-notifier
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright
+        run: npm run test:e2e
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-diagnostics
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  full-stack-e2e:
+    name: Full-stack browser E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DRUPAL_DATABASE_URL: mysql://drupal11:drupal11@127.0.0.1/drupal11
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: drupal11
+          MYSQL_PASSWORD: drupal11
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_USER: drupal11
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, fileinfo, gd, intl, mbstring, mysql, pdo_mysql, simplexml, xml, xmlwriter
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install application dependencies
+        run: |
+          composer install --working-dir=backend --no-interaction --prefer-dist --no-progress
+          npm ci --prefix frontend --no-fund --no-update-notifier
+          cd frontend
+          npx playwright install --with-deps chromium
+
+      - name: Install real Drupal site
+        run: |
+          mkdir -p backend/web/sites/simpletest
+          chmod -R ugo+rwX backend/web/sites/default backend/web/sites/simpletest
+          sudo mkdir -p /var/www/nttdata-voting-secrets
+          sudo chown -R "${USER}:${USER}" /var/www/nttdata-voting-secrets
+          cd backend
+          vendor/bin/drush site:install --existing-config \
+            --db-url="${DRUPAL_DATABASE_URL}" \
+            --site-name="NTT DATA Voting" \
+            --account-name=admin \
+            --account-pass='AdminDemo!2026' \
+            --account-mail=admin@example.test \
+            --yes
+          sh scripts/generate-oauth-keys.sh
+          vendor/bin/drush nttdata-voting:oauth-setup
+          vendor/bin/drush nttdata-voting:ensure-integrity
+          vendor/bin/drush nttdata-voting:seed-demo
+          vendor/bin/drush nttdata-voting:diagnostics
+
+      - name: Run real Drupal and Next.js browser flow
+        run: |
+          php -S 127.0.0.1:8080 -t backend/web backend/web/.ht.router.php \
+            > "${RUNNER_TEMP}/drupal-full-stack.log" 2>&1 &
+          drupal_pid=$!
+          trap 'kill "${drupal_pid}"' EXIT
+          for _ in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/user/login > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent --show-error http://127.0.0.1:8080/user/login > /dev/null
+          cd frontend
+          npm run test:e2e:full-stack
+
+      - name: Upload full-stack diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: full-stack-e2e-diagnostics
+          path: |
+            ${{ runner.temp }}/drupal-full-stack.log
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  gate:
+    name: Required gate
+    if: always()
+    needs:
+      - backend-quality
+      - backend-tests
+      - frontend-quality
+      - openapi
+      - e2e
+      - full-stack-e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required jobs
+        env:
+          BACKEND_QUALITY: ${{ needs.backend-quality.result }}
+          BACKEND_TESTS: ${{ needs.backend-tests.result }}
+          E2E: ${{ needs.e2e.result }}
+          FULL_STACK_E2E: ${{ needs.full-stack-e2e.result }}
+          FRONTEND_QUALITY: ${{ needs.frontend-quality.result }}
+          OPENAPI: ${{ needs.openapi.result }}
+        run: |
+          for result in \
+            "${BACKEND_QUALITY}" \
+            "${BACKEND_TESTS}" \
+            "${FRONTEND_QUALITY}" \
+            "${OPENAPI}" \
+            "${E2E}" \
+            "${FULL_STACK_E2E}"; do
+            if [[ "${result}" != "success" ]]; then
+              echo "A required CI job did not succeed: ${result}"
+              exit 1
+            fi
+          done
+          echo "All required CI jobs succeeded."

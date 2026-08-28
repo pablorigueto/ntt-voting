@@ -1,0 +1,49 @@
+{
+  "name": "nttdata-voting-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "lint:fix": "eslint --fix",
+    "openapi": "redocly lint ../docs/openapi/nttdata-voting-v1.yaml --config ../redocly.yaml",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node --test tests/e2e/redis-test-environment.test.mjs && node tests/e2e/run-playwright.mjs",
+    "test:e2e:full-stack": "node --test tests/e2e/redis-test-environment.test.mjs && node tests/e2e/run-playwright.mjs --config=playwright.full-stack.config.ts",
+    "qa": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "dependencies": {
+    "jose": "^6.2.10",
+    "next": "16.3.3",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "redis": "^6.2.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.62.1",
+    "@redocly/cli": "2.48.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.6",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.3.3",
+    "jsdom": "^29.1.1",
+    "typescript": "^5",
+    "vitest": "^4.1.11"
+  }
+}

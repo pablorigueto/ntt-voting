@@ -1,0 +1,521 @@
+openapi: 3.1.0
+info:
+  title: NTT DATA Voting API
+  version: 1.0.0
+  license:
+    name: GPL-2.0-or-later
+    identifier: GPL-2.0-or-later
+  description: >-
+    Manual Drupal API for authenticated question discovery, idempotent voting,
+    and result disclosure. Every resource request requires an OAuth2 bearer
+    token obtained through Authorization Code with PKCE S256.
+servers:
+  - url: https://nttdata-voting.lndo.site
+    description: Local Lando environment
+tags:
+  - name: Questions
+    description: Discovery and detail of active voting questions.
+  - name: Votes
+    description: Idempotent vote registration for the authenticated user.
+  - name: Results
+    description: Result disclosure governed by each question's policy.
+paths:
+  /api/v1/questions:
+    get:
+      tags: [Questions]
+      summary: List active questions
+      operationId: listQuestions
+      security:
+        - oauth2:
+            - nttdata_voting_api:read
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/PageOffset'
+        - $ref: '#/components/parameters/PageLimit'
+      responses:
+        '200':
+          description: Bounded page of active questions.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionCollectionDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/v1/questions/{uuid}:
+    parameters:
+      - $ref: '#/components/parameters/QuestionUuid'
+    get:
+      tags: [Questions]
+      summary: Get an active question and its active options
+      operationId: getQuestion
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      security:
+        - oauth2:
+            - nttdata_voting_api:read
+      responses:
+        '200':
+          description: Active question detail.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuestionDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/questions/{uuid}/votes:
+    parameters:
+      - $ref: '#/components/parameters/QuestionUuid'
+    post:
+      tags: [Votes]
+      summary: Cast one idempotent vote
+      operationId: castVote
+      security:
+        - oauth2:
+            - nttdata_voting_api:vote
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CastVoteRequest'
+      responses:
+        '200':
+          description: Identical request replay; the existing vote is returned.
+          headers:
+            Idempotency-Replayed:
+              schema:
+                type: string
+                const: 'true'
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoteDocument'
+        '201':
+          description: Vote created.
+          headers:
+            Idempotency-Replayed:
+              schema:
+                type: string
+                const: 'false'
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoteDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Duplicate vote, idempotency conflict, or unavailable voting.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/questions/{uuid}/results:
+    parameters:
+      - $ref: '#/components/parameters/QuestionUuid'
+    get:
+      tags: [Results]
+      summary: Get results after the current user has voted
+      operationId: getQuestionResults
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      security:
+        - oauth2:
+            - nttdata_voting_api:results
+      responses:
+        '200':
+          description: Visible aggregate results.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuestionResults'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: >-
+        Public clients must use Authorization Code with PKCE S256. The client
+        has no secret and should request only the scopes needed by an operation.
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          refreshUrl: /oauth/token
+          scopes:
+            nttdata_voting_api:read: Read active questions and options.
+            nttdata_voting_api:vote: Cast a vote as the authenticated user.
+            nttdata_voting_api:results: Read results allowed by domain policy.
+  parameters:
+    QuestionUuid:
+      name: uuid
+      in: path
+      required: true
+      description: Immutable public question identifier.
+      schema:
+        type: string
+        format: uuid
+    PageOffset:
+      name: page[offset]
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    PageLimit:
+      name: page[limit]
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated visible ASCII key, unique per intended request.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 64
+        pattern: '^[\x21-\x7E]+$'
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      description: >-
+        Optional canonical UUID used for end-to-end correlation. Invalid values
+        are replaced with a server-generated UUID returned in the response.
+      schema:
+        type: string
+        format: uuid
+  headers:
+    RequestId:
+      description: Canonical UUID used by metrics and structured request logs.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: Missing, expired, revoked, or invalid OAuth2 bearer token.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    BadRequest:
+      description: Missing, malformed, or non-object JSON body.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: Token scope, Drupal permission, or visibility policy denied access.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: The active public question does not exist.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    UnsupportedMediaType:
+      description: Content-Type is not application/json.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    PayloadTooLarge:
+      description: The JSON request body exceeds the 1 KiB application limit.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ValidationFailed:
+      description: One or more request fields failed validation.
+      headers:
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    TooManyRequests:
+      description: The per-principal read or write request limit was exceeded.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+  schemas:
+    QuestionSummary:
+      type: object
+      additionalProperties: false
+      required: [id, question, show_results, accepting_votes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        question:
+          type: string
+        show_results:
+          type: boolean
+        accepting_votes:
+          type: boolean
+          description: False while the global kill switch or the question is disabled.
+    QuestionOption:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, image]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/OptionImage'
+            - type: 'null'
+    OptionImage:
+      type: object
+      additionalProperties: false
+      required: [url, alt]
+      properties:
+        url:
+          type: string
+          format: uri
+        alt:
+          type: string
+    QuestionDetail:
+      type: object
+      additionalProperties: false
+      required: [id, question, show_results, accepting_votes, has_voted, can_vote, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        question:
+          type: string
+        show_results:
+          type: boolean
+        accepting_votes:
+          type: boolean
+          description: False while the global kill switch or the question is disabled.
+        has_voted:
+          type: boolean
+          description: True when the authenticated user has a persisted vote for this question.
+        can_vote:
+          type: boolean
+          description: True when this OAuth identity may currently cast a vote and active options exist.
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+    Pagination:
+      type: object
+      additionalProperties: false
+      required: [offset, limit, total]
+      properties:
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 50
+        total:
+          type: integer
+          minimum: 0
+    QuestionCollectionDocument:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionSummary'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+    CastVoteRequest:
+      type: object
+      additionalProperties: false
+      required: [option_uuid]
+      properties:
+        option_uuid:
+          type: string
+          format: uuid
+    Vote:
+      type: object
+      additionalProperties: false
+      required: [id, question_id, option_id, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        question_id:
+          type: string
+          format: uuid
+        option_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    VoteDocument:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Vote'
+    ResultOption:
+      type: object
+      additionalProperties: false
+      required: [id, title, votes, percentage]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        votes:
+          type: integer
+          minimum: 0
+        percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+    QuestionResults:
+      type: object
+      additionalProperties: false
+      required: [question_id, total_votes, options]
+      properties:
+        question_id:
+          type: string
+          format: uuid
+        total_votes:
+          type: integer
+          minimum: 0
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResultOption'
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string

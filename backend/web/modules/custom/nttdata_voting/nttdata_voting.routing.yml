@@ -1,0 +1,49 @@
+nttdata_voting.question_options:
+  path: '/admin/content/nttdata-voting/questions/{nttdata_question}/options'
+  defaults:
+    _controller: '\Drupal\nttdata_voting\Controller\QuestionOptionController::collection'
+    _title_callback: '\Drupal\nttdata_voting\Controller\QuestionOptionController::title'
+  requirements:
+    _entity_access: 'nttdata_question.update'
+  options:
+    _admin_route: true
+    parameters:
+      nttdata_question:
+        type: entity:nttdata_question
+
+nttdata_voting.question_option_add:
+  path: '/admin/content/nttdata-voting/questions/{nttdata_question}/options/add'
+  defaults:
+    _entity_form: 'nttdata_question_option.add'
+    _title: 'Add voting option'
+  requirements:
+    _entity_create_access: 'nttdata_question_option'
+    _entity_access: 'nttdata_question.update'
+  options:
+    _admin_route: true
+    parameters:
+      nttdata_question:
+        type: entity:nttdata_question
+
+nttdata_voting.question_archive:
+  path: '/admin/content/nttdata-voting/questions/{nttdata_question}/archive'
+  defaults:
+    _form: '\Drupal\nttdata_voting\Form\QuestionArchiveForm'
+    _title: 'Archive voting question'
+  requirements:
+    _entity_access: 'nttdata_question.update'
+  options:
+    _admin_route: true
+    parameters:
+      nttdata_question:
+        type: entity:nttdata_question
+
+nttdata_voting.settings:
+  path: '/admin/config/services/nttdata-voting'
+  defaults:
+    _form: '\Drupal\nttdata_voting\Form\VotingSettingsForm'
+    _title: 'NTT DATA voting settings'
+  requirements:
+    _permission: 'administer nttdata voting settings'
+  options:
+    _admin_route: true

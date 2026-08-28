@@ -1,0 +1,41 @@
+"nttdata_voting_api:read":
+  description: 'Read active voting questions and their public options.'
+  umbrella: false
+  grant_types:
+    authorization_code:
+      status: true
+      description: 'Read active voting questions.'
+    refresh_token:
+      status: true
+      description: 'Keep read access after refreshing a token.'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'access nttdata voting api'
+
+"nttdata_voting_api:vote":
+  description: 'Cast one authenticated vote on an active question.'
+  umbrella: false
+  grant_types:
+    authorization_code:
+      status: true
+      description: 'Cast votes on behalf of the authenticated user.'
+    refresh_token:
+      status: true
+      description: 'Keep vote access after refreshing a token.'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'cast nttdata voting api vote'
+
+"nttdata_voting_api:results":
+  description: 'Read voting results when the domain policy allows it.'
+  umbrella: false
+  grant_types:
+    authorization_code:
+      status: true
+      description: 'Read permitted voting results.'
+    refresh_token:
+      status: true
+      description: 'Keep result access after refreshing a token.'
+  granularity_id: 'permission'
+  granularity_configuration:
+    permission: 'view nttdata voting api results'

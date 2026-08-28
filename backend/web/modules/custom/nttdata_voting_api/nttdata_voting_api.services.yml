@@ -1,0 +1,192 @@
+services:
+  logger.channel.nttdata_voting_api:
+    parent: logger.channel_base
+    arguments: ['nttdata_voting_api']
+
+  Drupal\nttdata_voting_api\Http\RequestJsonDecoder: ~
+
+  Drupal\nttdata_voting_api\Http\RequestJsonDecoderInterface:
+    alias: Drupal\nttdata_voting_api\Http\RequestJsonDecoder
+
+  nttdata_voting_api.request_validator:
+    class: Symfony\Component\Validator\Validator\ValidatorInterface
+    factory: ['Drupal\nttdata_voting_api\Validation\ApiValidatorFactory', 'create']
+
+  Drupal\nttdata_voting_api\Validation\RequestDtoValidator:
+    arguments: ['@nttdata_voting_api.request_validator']
+
+  Drupal\nttdata_voting_api\Validation\RequestDtoValidatorInterface:
+    alias: Drupal\nttdata_voting_api\Validation\RequestDtoValidator
+
+  Drupal\nttdata_voting_api\Factory\CastVoteRequestFactory: ~
+
+  Drupal\nttdata_voting_api\Factory\QuestionListQueryFactory: ~
+
+  Drupal\nttdata_voting_api\Resolver\ActiveQuestionResolver:
+    arguments: ['@Drupal\nttdata_voting\Repository\QuestionRepositoryInterface']
+
+  Drupal\nttdata_voting_api\Transformer\QuestionOptionResponseTransformer:
+    arguments: ['@file_url_generator']
+
+  Drupal\nttdata_voting_api\Transformer\QuestionResponseTransformer:
+    arguments:
+      - '@Drupal\nttdata_voting\Repository\QuestionOptionRepositoryInterface'
+      - '@Drupal\nttdata_voting_api\Transformer\QuestionOptionResponseTransformer'
+      - '@Drupal\nttdata_voting\Application\VotingAvailabilityInterface'
+
+  Drupal\nttdata_voting_api\Transformer\VoteResponseTransformer: ~
+
+  Drupal\nttdata_voting_api\Transformer\QuestionResultsResponseTransformer: ~
+
+  Drupal\nttdata_voting_api\Projection\QuestionParticipationStatusProvider:
+    arguments:
+      - '@Drupal\nttdata_voting\Repository\VoteRepositoryInterface'
+      - '@Drupal\nttdata_voting\Application\VotingAvailabilityInterface'
+
+  Drupal\nttdata_voting_api\Http\ProblemDetailsFactory: ~
+
+  Drupal\nttdata_voting_api\Http\ApiEndpointBoundary: ~
+
+  Drupal\nttdata_voting_api\RateLimit\ApiRateLimiter:
+    arguments: ['@flood', '@config.factory']
+
+  Drupal\nttdata_voting_api\RateLimit\ApiRateLimiterInterface:
+    alias: Drupal\nttdata_voting_api\RateLimit\ApiRateLimiter
+
+  Drupal\nttdata_voting_api\Cache\ApiCacheMetadataFactory:
+    arguments: ['@config.factory']
+
+  Drupal\nttdata_voting_api\Observability\ApiRequestTelemetry:
+    arguments: ['@uuid']
+
+  Drupal\nttdata_voting_api\Observability\ApiMetricsCollector:
+    arguments: ['@database', '@datetime.time']
+
+  Drupal\nttdata_voting_api\Observability\ApiMetricsCollectorInterface:
+    alias: Drupal\nttdata_voting_api\Observability\ApiMetricsCollector
+
+  Drupal\nttdata_voting_api\Diagnostics\DiagnosticsReportProvider:
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+      - '@database'
+      - '@Drupal\nttdata_voting_api\Observability\ApiMetricsCollectorInterface'
+
+  Drupal\nttdata_voting_api\Diagnostics\DiagnosticsReportProviderInterface:
+    alias: Drupal\nttdata_voting_api\Diagnostics\DiagnosticsReportProvider
+
+  Drupal\nttdata_voting_api\OAuth\OAuthClientProvisioner:
+    arguments:
+      - '@entity_type.manager'
+      - '@config.factory'
+
+  Drupal\nttdata_voting_api\OAuth\OAuthClientProvisionerInterface:
+    alias: Drupal\nttdata_voting_api\OAuth\OAuthClientProvisioner
+
+  Drupal\nttdata_voting_api\OAuth\OAuthSessionRevoker:
+    arguments:
+      - '@entity_type.manager'
+      - '@database'
+      - '@Drupal\nttdata_voting_api\OAuth\OAuthRefreshTokenPayloadDecoderInterface'
+
+  Drupal\nttdata_voting_api\OAuth\OAuthSessionRevokerInterface:
+    alias: Drupal\nttdata_voting_api\OAuth\OAuthSessionRevoker
+
+  Drupal\nttdata_voting_api\OAuth\OAuthRefreshTokenPayloadDecoder: ~
+
+  Drupal\nttdata_voting_api\OAuth\OAuthRefreshTokenPayloadDecoderInterface:
+    alias: Drupal\nttdata_voting_api\OAuth\OAuthRefreshTokenPayloadDecoder
+
+  Drupal\nttdata_voting_api\OAuth\OAuthLogoutDestinationResolver:
+    arguments: ['@config.factory']
+
+  Drupal\nttdata_voting_api\OAuth\OAuthLogoutDestinationResolverInterface:
+    alias: Drupal\nttdata_voting_api\OAuth\OAuthLogoutDestinationResolver
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiExceptionSubscriber:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Http\ProblemDetailsFactory'
+      - '@logger.channel.nttdata_voting_api'
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+      - '@Drupal\nttdata_voting_api\Observability\ApiRequestTelemetry'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiCorsSubscriber:
+    arguments:
+      - '@config.factory'
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiSecurityHeadersSubscriber:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiRateLimitSubscriber:
+    arguments:
+      - '@current_user'
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+      - '@Drupal\nttdata_voting_api\RateLimit\ApiRateLimiterInterface'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiAnonymousRateLimitSubscriber:
+    arguments:
+      - '@current_user'
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+      - '@Drupal\nttdata_voting_api\RateLimit\ApiRateLimiterInterface'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\EventSubscriber\ApiObservabilitySubscriber:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Http\ApiEndpointBoundary'
+      - '@Drupal\nttdata_voting_api\Observability\ApiRequestTelemetry'
+      - '@Drupal\nttdata_voting_api\Observability\ApiMetricsCollectorInterface'
+      - '@logger.channel.nttdata_voting_api'
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting_api\Controller\QuestionCollectionController:
+    arguments:
+      - '@Drupal\nttdata_voting\Repository\QuestionRepositoryInterface'
+      - '@Drupal\nttdata_voting_api\Factory\QuestionListQueryFactory'
+      - '@Drupal\nttdata_voting_api\Validation\RequestDtoValidatorInterface'
+      - '@Drupal\nttdata_voting_api\Transformer\QuestionResponseTransformer'
+      - '@Drupal\nttdata_voting_api\Cache\ApiCacheMetadataFactory'
+
+  Drupal\nttdata_voting_api\Controller\QuestionDetailController:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Resolver\ActiveQuestionResolver'
+      - '@Drupal\nttdata_voting_api\Transformer\QuestionResponseTransformer'
+      - '@Drupal\nttdata_voting_api\Projection\QuestionParticipationStatusProvider'
+      - '@current_user'
+
+  Drupal\nttdata_voting_api\Controller\VoteController:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Resolver\ActiveQuestionResolver'
+      - '@Drupal\nttdata_voting\Repository\QuestionOptionRepositoryInterface'
+      - '@Drupal\nttdata_voting_api\Http\RequestJsonDecoderInterface'
+      - '@Drupal\nttdata_voting_api\Factory\CastVoteRequestFactory'
+      - '@Drupal\nttdata_voting_api\Validation\RequestDtoValidatorInterface'
+      - '@Drupal\nttdata_voting\Application\CastVoteHandlerInterface'
+      - '@Drupal\nttdata_voting_api\Transformer\VoteResponseTransformer'
+      - '@current_user'
+      - '@Drupal\nttdata_voting_api\Observability\ApiRequestTelemetry'
+
+  Drupal\nttdata_voting_api\Controller\QuestionResultsController:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Resolver\ActiveQuestionResolver'
+      - '@Drupal\nttdata_voting\Application\VoteResultVisibilityInterface'
+      - '@Drupal\nttdata_voting\Application\VoteResultsProviderInterface'
+      - '@Drupal\nttdata_voting_api\Transformer\QuestionResultsResponseTransformer'
+      - '@current_user'
+
+  Drupal\nttdata_voting_api\Controller\OAuthSessionRevocationController:
+    arguments:
+      - '@Drupal\nttdata_voting_api\Http\RequestJsonDecoderInterface'
+      - '@Drupal\nttdata_voting_api\OAuth\OAuthSessionRevokerInterface'
+      - '@current_user'

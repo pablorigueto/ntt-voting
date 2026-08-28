@@ -1,0 +1,49 @@
+# Local environment and secrets.
+.env
+.env.local
+.lando.local.yml
+.secrets/
+.workspace/
+tmp/
+*.key
+
+# Drupal generated dependencies and runtime files.
+backend/vendor/
+backend/web/autoload.php
+backend/web/core/
+backend/web/modules/contrib/
+backend/web/profiles/contrib/
+backend/web/themes/contrib/
+backend/web/sites/default/files/
+backend/web/sites/default/settings.php
+!backend/web/sites/default/settings.php
+backend/web/sites/default/services.yml
+backend/web/sites/simpletest/
+backend/.phpunit.result.cache
+backend/.phpunit.cache/
+backend/.phpstan.cache/
+
+# Next.js generated dependencies and output.
+frontend/node_modules/
+frontend/.next/
+frontend/.next-e2e/
+frontend/.next-full-stack/
+frontend/out/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.env*
+!frontend/.env.example
+frontend/AGENTS.md
+frontend/CLAUDE.md
+
+# Database exports are generated in a later phase.
+database/*.sql
+database/*.sql.gz
+!database/nttdata-voting-demo.sql.gz
+
+# Operating system and IDE files.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

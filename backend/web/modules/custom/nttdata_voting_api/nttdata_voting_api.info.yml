@@ -1,0 +1,9 @@
+name: NTT DATA Voting API
+type: module
+description: 'Versioned HTTP API for the NTT DATA voting domain.'
+package: NTT DATA
+core_version_requirement: ^11
+dependencies:
+  - nttdata_voting:nttdata_voting
+  - simple_oauth:simple_oauth
+  - simple_oauth:simple_oauth_static_scope

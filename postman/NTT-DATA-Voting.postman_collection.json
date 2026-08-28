@@ -1,0 +1,261 @@
+{
+  "info": {
+    "_postman_id": "a2f714bc-3b30-4a39-91b3-faa41f8ed0ce",
+    "name": "NTT DATA Voting API",
+    "description": "OAuth2 Authorization Code with PKCE S256. Use Get New Access Token before running protected requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {"key": "grant_type", "value": "authorization_code_with_pkce", "type": "string"},
+      {"key": "authUrl", "value": "{{base_url}}/oauth/authorize", "type": "string"},
+      {"key": "accessTokenUrl", "value": "{{base_url}}/oauth/token", "type": "string"},
+      {"key": "clientId", "value": "{{oauth_client_id}}", "type": "string"},
+      {"key": "redirect_uri", "value": "{{oauth_redirect_uri}}", "type": "string"},
+      {"key": "scope", "value": "{{oauth_scopes}}", "type": "string"},
+      {"key": "challengeAlgorithm", "value": "S256", "type": "string"},
+      {"key": "addTokenTo", "value": "header", "type": "string"},
+      {"key": "client_authentication", "value": "body", "type": "string"},
+      {"key": "accessToken", "value": "{{access_token}}", "type": "string"}
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('request_id', pm.variables.replaceIn('{{$guid}}'));",
+          "pm.request.headers.upsert({ key: 'X-Request-ID', value: pm.variables.get('request_id') });",
+          "const runnerToken = pm.environment.get('access_token');",
+          "if (runnerToken && pm.info.requestName !== 'Reject request without bearer token') {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: `Bearer ${runnerToken}` });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Request ID is correlated', function () {",
+          "  pm.expect(pm.response.headers.get('X-Request-ID')).to.eql(pm.variables.get('request_id'));",
+          "});",
+          "pm.test('Response prevents MIME sniffing', function () {",
+          "  pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Questions",
+      "item": [
+        {
+          "name": "List active questions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an active question page', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const document = pm.response.json();",
+                  "  pm.expect(document.data).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(document.meta.total).to.be.at.least(1);",
+                  "  const question = document.data.find((item) => item.show_results === true) || document.data[0];",
+                  "  pm.expect(question).to.be.an('object');",
+                  "  pm.environment.set('question_uuid', question.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/questions?page[offset]=0&page[limit]=20"
+          }
+        },
+        {
+          "name": "Get question detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns options for the selected question', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const question = pm.response.json().data;",
+                  "  pm.expect(question.id).to.eql(pm.environment.get('question_uuid'));",
+                  "  pm.expect(question.options).to.be.an('array').that.is.not.empty;",
+                  "  pm.environment.set('option_uuid', question.options[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/questions/{{question_uuid}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Votes",
+      "item": [
+        {
+          "name": "Cast vote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creates or safely replays the vote', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "  const vote = pm.response.json().data;",
+                  "  pm.expect(vote.question_id).to.eql(pm.environment.get('question_uuid'));",
+                  "  pm.expect(vote.option_id).to.eql(pm.environment.get('option_uuid'));",
+                  "  if (pm.response.code === 200) {",
+                  "    pm.expect(pm.response.headers.get('Idempotency-Replayed')).to.eql('true');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Idempotency-Key", "value": "{{idempotency_key}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"option_uuid\": \"{{option_uuid}}\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{base_url}}/api/v1/questions/{{question_uuid}}/votes"
+          }
+        },
+        {
+          "name": "Get results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns results allowed by the question policy', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const results = pm.response.json().data;",
+                  "  pm.expect(results.question_id).to.eql(pm.environment.get('question_uuid'));",
+                  "  pm.expect(results.total_votes).to.be.at.least(1);",
+                  "  pm.expect(results.options).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/questions/{{question_uuid}}/results"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Reject request without bearer token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an OAuth Problem Details response', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "  pm.expect(pm.response.json().status).to.eql(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {"type": "noauth"},
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/questions"
+          }
+        },
+        {
+          "name": "Reject invalid pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns validation Problem Details', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "  pm.expect(pm.response.json().status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/questions?page[offset]=0&page[limit]=51"
+          }
+        },
+        {
+          "name": "Reject vote without idempotency key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns malformed request Problem Details', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "  pm.expect(pm.response.json().status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Accept", "value": "application/json"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"option_uuid\": \"{{option_uuid}}\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{base_url}}/api/v1/questions/{{question_uuid}}/votes"
+          }
+        }
+      ]
+    }
+  ]
+}

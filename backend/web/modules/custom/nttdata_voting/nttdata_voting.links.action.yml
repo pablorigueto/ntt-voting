@@ -1,0 +1,12 @@
+nttdata_voting.question_add:
+  route_name: entity.nttdata_question.add_form
+  title: 'Add voting question'
+  appears_on:
+    - entity.nttdata_question.collection
+
+nttdata_voting.question_option_add:
+  route_name: nttdata_voting.question_option_add
+  title: 'Add voting option'
+  appears_on:
+    - nttdata_voting.question_options
+

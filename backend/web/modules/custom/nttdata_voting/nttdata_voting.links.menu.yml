@@ -1,0 +1,14 @@
+nttdata_voting.questions:
+  title: 'Voting questions'
+  description: 'Manage questions and response options.'
+  route_name: entity.nttdata_question.collection
+  parent: system.admin_content
+  weight: 20
+
+nttdata_voting.settings:
+  title: 'NTT DATA voting'
+  description: 'Configure global voting availability.'
+  route_name: nttdata_voting.settings
+  parent: system.admin_config_services
+  weight: 20
+

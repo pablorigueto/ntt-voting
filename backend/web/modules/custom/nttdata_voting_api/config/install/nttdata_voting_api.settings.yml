@@ -1,0 +1,36 @@
+oauth:
+  client_id: 'nttdata-next'
+  redirect_uris:
+    - 'https://frontend.nttdata-voting.lndo.site/api/auth/callback/drupal'
+    - 'http://localhost:3001/api/auth/callback/drupal'
+    - 'https://oauth.pstmn.io/v1/browser-callback'
+  access_token_ttl: 300
+  refresh_token_ttl: 1209600
+cors:
+  allowed_origins:
+    - 'https://frontend.nttdata-voting.lndo.site'
+  allowed_methods:
+    - GET
+    - POST
+    - OPTIONS
+  allowed_headers:
+    - Accept
+    - Authorization
+    - Content-Type
+    - Idempotency-Key
+    - X-Request-ID
+  exposed_headers:
+    - Idempotency-Replayed
+    - Location
+    - Retry-After
+    - X-Request-ID
+  max_age: 600
+rate_limit:
+  read:
+    threshold: 120
+    window: 60
+  write:
+    threshold: 20
+    window: 60
+cache:
+  public_max_age: 300

@@ -1,0 +1,11 @@
+access nttdata voting api:
+  title: 'Access the NTT DATA voting API'
+  description: 'List and inspect active voting questions through the API.'
+
+cast nttdata voting api vote:
+  title: 'Cast votes through the NTT DATA voting API'
+  description: 'Submit an authenticated vote through the API.'
+
+view nttdata voting api results:
+  title: 'View NTT DATA voting API results'
+  description: 'View permitted voting results through the API.'

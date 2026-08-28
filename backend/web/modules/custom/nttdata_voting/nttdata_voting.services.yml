@@ -1,0 +1,143 @@
+services:
+  logger.channel.nttdata_voting:
+    parent: logger.channel_base
+    arguments: ['nttdata_voting']
+
+  Drupal\nttdata_voting\Repository\QuestionRepository:
+    arguments: ['@entity_type.manager']
+
+  Drupal\nttdata_voting\Repository\QuestionRepositoryInterface:
+    alias: Drupal\nttdata_voting\Repository\QuestionRepository
+
+  Drupal\nttdata_voting\Repository\QuestionOptionRepository:
+    arguments: ['@entity_type.manager']
+
+  Drupal\nttdata_voting\Repository\QuestionOptionRepositoryInterface:
+    alias: Drupal\nttdata_voting\Repository\QuestionOptionRepository
+
+  Drupal\nttdata_voting\Repository\VoteRepository:
+    arguments: ['@entity_type.manager', '@database']
+
+  Drupal\nttdata_voting\Repository\VoteRepositoryInterface:
+    alias: Drupal\nttdata_voting\Repository\VoteRepository
+
+  Drupal\nttdata_voting\Database\UniqueConstraintViolationDetector: ~
+
+  Drupal\nttdata_voting\Database\UniqueConstraintViolationDetectorInterface:
+    alias: Drupal\nttdata_voting\Database\UniqueConstraintViolationDetector
+
+  Drupal\nttdata_voting\Database\VotingIntegrityManager:
+    arguments: ['@database']
+
+  Drupal\nttdata_voting\Database\VotingIntegrityManagerInterface:
+    alias: Drupal\nttdata_voting\Database\VotingIntegrityManager
+
+  Drupal\nttdata_voting\Database\VotingContentLock:
+    arguments: ['@database']
+
+  Drupal\nttdata_voting\Database\VotingContentLockInterface:
+    alias: Drupal\nttdata_voting\Database\VotingContentLock
+
+  Drupal\nttdata_voting\Database\VotingAvailabilityLock:
+    arguments: ['@database']
+
+  Drupal\nttdata_voting\Database\VotingAvailabilityLockInterface:
+    alias: Drupal\nttdata_voting\Database\VotingAvailabilityLock
+
+  Drupal\nttdata_voting\Application\QuestionLifecycleManager:
+    arguments: ['@event_dispatcher']
+
+  Drupal\nttdata_voting\Application\QuestionLifecycleManagerInterface:
+    alias: Drupal\nttdata_voting\Application\QuestionLifecycleManager
+
+  Drupal\nttdata_voting\Application\VotingContentDeletionManager:
+    arguments:
+      - '@database'
+      - '@entity_type.manager'
+      - '@Drupal\nttdata_voting\Repository\QuestionOptionRepositoryInterface'
+      - '@Drupal\nttdata_voting\Repository\VoteRepositoryInterface'
+      - '@Drupal\nttdata_voting\Database\VotingContentLockInterface'
+
+  Drupal\nttdata_voting\Application\VotingContentDeletionManagerInterface:
+    alias: Drupal\nttdata_voting\Application\VotingContentDeletionManager
+
+  Drupal\nttdata_voting\Application\VotingAvailability:
+    arguments: ['@config.factory']
+
+  Drupal\nttdata_voting\Application\VotingAvailabilityInterface:
+    alias: Drupal\nttdata_voting\Application\VotingAvailability
+
+  Drupal\nttdata_voting\Application\VoteTransactionExecutor:
+    arguments:
+      - '@database'
+      - '@Drupal\nttdata_voting\Database\VotingAvailabilityLockInterface'
+      - '@Drupal\nttdata_voting\Database\VotingContentLockInterface'
+      - '@entity_type.manager'
+      - '@Drupal\nttdata_voting\Repository\VoteRepositoryInterface'
+      - '@Drupal\nttdata_voting\Database\UniqueConstraintViolationDetectorInterface'
+
+  Drupal\nttdata_voting\Application\VoteTransactionExecutorInterface:
+    alias: Drupal\nttdata_voting\Application\VoteTransactionExecutor
+
+  Drupal\nttdata_voting\Application\CastVoteHandler:
+    arguments:
+      - '@Drupal\nttdata_voting\Application\VotingAvailabilityInterface'
+      - '@uuid'
+      - '@event_dispatcher'
+      - '@lock'
+      - '@Drupal\nttdata_voting\Application\VoteTransactionExecutorInterface'
+
+  Drupal\nttdata_voting\Application\CastVoteHandlerInterface:
+    alias: Drupal\nttdata_voting\Application\CastVoteHandler
+
+  Drupal\nttdata_voting\Application\VoteResultsProvider:
+    arguments:
+      - '@Drupal\nttdata_voting\Repository\QuestionOptionRepositoryInterface'
+      - '@Drupal\nttdata_voting\Repository\VoteRepositoryInterface'
+
+  Drupal\nttdata_voting\Application\VoteResultsProviderInterface:
+    alias: Drupal\nttdata_voting\Application\VoteResultsProvider
+
+  Drupal\nttdata_voting\Application\VoteResultVisibility:
+    arguments: ['@Drupal\nttdata_voting\Repository\VoteRepositoryInterface']
+
+  Drupal\nttdata_voting\Application\VoteResultVisibilityInterface:
+    alias: Drupal\nttdata_voting\Application\VoteResultVisibility
+
+  Drupal\nttdata_voting\Application\DemoOptionImageProvisioner:
+    arguments:
+      - '@file.repository'
+      - '@file_system'
+      - '@extension.list.module'
+      - '%app.root%'
+
+  Drupal\nttdata_voting\Application\DemoOptionImageProvisionerInterface:
+    alias: Drupal\nttdata_voting\Application\DemoOptionImageProvisioner
+
+  Drupal\nttdata_voting\Application\DemoContentSeeder:
+    arguments:
+      - '@entity_type.manager'
+      - '@Drupal\nttdata_voting\Application\DemoOptionImageProvisionerInterface'
+
+  Drupal\nttdata_voting\Application\DemoContentSeederInterface:
+    alias: Drupal\nttdata_voting\Application\DemoContentSeeder
+
+  Drupal\nttdata_voting\Access\VotingRouteAccessCheck:
+    arguments: ['@Drupal\nttdata_voting\Application\VotingAvailabilityInterface']
+    tags:
+      - { name: access_check, applies_to: _nttdata_voting_vote_access }
+
+  Drupal\nttdata_voting\EventSubscriber\VotingAuditSubscriber:
+    arguments: ['@logger.channel.nttdata_voting']
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting\EventSubscriber\VotingCacheInvalidationSubscriber:
+    arguments: ['@cache_tags.invalidator']
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\nttdata_voting\EventSubscriber\VotingSchemaIntegritySubscriber:
+    arguments: ['@Drupal\nttdata_voting\Database\VotingIntegrityManagerInterface']
+    tags:
+      - { name: event_subscriber }

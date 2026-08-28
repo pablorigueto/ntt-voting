@@ -1,0 +1,75 @@
+nttdata_voting_api.settings:
+  type: config_object
+  label: 'NTT DATA Voting API settings'
+  mapping:
+    oauth:
+      type: mapping
+      label: 'OAuth client settings'
+      mapping:
+        client_id:
+          type: string
+          label: 'Public client ID'
+        redirect_uris:
+          type: sequence
+          label: 'Exact OAuth redirect URIs'
+          sequence:
+            type: uri
+        access_token_ttl:
+          type: integer
+          label: 'Access token lifetime in seconds'
+        refresh_token_ttl:
+          type: integer
+          label: 'Refresh token lifetime in seconds'
+    cors:
+      type: mapping
+      label: 'Cross-origin resource sharing policy'
+      mapping:
+        allowed_origins:
+          type: sequence
+          label: 'Allowed origins'
+          sequence:
+            type: uri
+        allowed_methods:
+          type: sequence
+          label: 'Allowed HTTP methods'
+          sequence:
+            type: string
+        allowed_headers:
+          type: sequence
+          label: 'Allowed request headers'
+          sequence:
+            type: string
+        exposed_headers:
+          type: sequence
+          label: 'Exposed response headers'
+          sequence:
+            type: string
+        max_age:
+          type: integer
+          label: 'Preflight cache lifetime in seconds'
+    rate_limit:
+      type: mapping
+      label: 'Per-user API rate limits'
+      mapping:
+        read:
+          type: nttdata_voting_api.rate_limit
+        write:
+          type: nttdata_voting_api.rate_limit
+    cache:
+      type: mapping
+      label: 'API response cache policy'
+      mapping:
+        public_max_age:
+          type: integer
+          label: 'Public response maximum age in seconds'
+
+nttdata_voting_api.rate_limit:
+  type: mapping
+  label: 'Rate limit'
+  mapping:
+    threshold:
+      type: integer
+      label: 'Maximum requests'
+    window:
+      type: integer
+      label: 'Time window in seconds'

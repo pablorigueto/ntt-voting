@@ -1,0 +1,9 @@
+name: NTT DATA Voting
+type: module
+description: 'Core voting domain, persistence, and business invariants.'
+package: NTT DATA
+core_version_requirement: ^11
+dependencies:
+  - drupal:file
+  - drupal:image
+  - drupal:user

@@ -1,0 +1,262 @@
+diff --git a/src/Attribute/Oauth2Grant.php b/src/Attribute/Oauth2Grant.php
+new file mode 100644
+--- /dev/null
++++ b/src/Attribute/Oauth2Grant.php
+@@ -0,0 +1,32 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\simple_oauth\Attribute;
++
++use Drupal\Component\Plugin\Attribute\AttributeBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines the OAuth2 grant plugin attribute.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++final class Oauth2Grant extends AttributeBase {
++
++  /**
++   * Constructs an OAuth2 grant plugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable plugin label.
++   * @param class-string|null $deriver
++   *   The optional plugin deriver.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Attribute/ScopeProvider.php b/src/Attribute/ScopeProvider.php
+new file mode 100644
+--- /dev/null
++++ b/src/Attribute/ScopeProvider.php
+@@ -0,0 +1,35 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\simple_oauth\Attribute;
++
++use Drupal\Component\Plugin\Attribute\AttributeBase;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines the OAuth2 scope provider plugin attribute.
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++final class ScopeProvider extends AttributeBase {
++
++  /**
++   * Constructs an OAuth2 scope provider plugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
++   *   The human-readable plugin label.
++   * @param class-string $adapter_class
++   *   The scope adapter class.
++   * @param class-string|null $deriver
++   *   The optional plugin deriver.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $label,
++    public readonly string $adapter_class,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Plugin/ScopeProviderManager.php b/src/Plugin/ScopeProviderManager.php
+--- a/src/Plugin/ScopeProviderManager.php
++++ b/src/Plugin/ScopeProviderManager.php
+@@ -2,7 +2,7 @@
+ 
+ namespace Drupal\simple_oauth\Plugin;
+ 
+-use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\simple_oauth\Attribute\ScopeProvider;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+@@ -37,7 +37,7 @@ class ScopeProviderManager extends DefaultPluginManager implements ScopeProvider
+       'Plugin/ScopeProvider',
+       $namespaces, $module_handler,
+       'Drupal\simple_oauth\Plugin\ScopeProviderInterface',
+-      Plugin::class,
++      ScopeProvider::class,
+       'Drupal\simple_oauth\Annotation\ScopeProvider',
+     );
+ 
+diff --git a/src/Plugin/Oauth2GrantManager.php b/src/Plugin/Oauth2GrantManager.php
+--- a/src/Plugin/Oauth2GrantManager.php
++++ b/src/Plugin/Oauth2GrantManager.php
+@@ -2,7 +2,7 @@
+ 
+ namespace Drupal\simple_oauth\Plugin;
+ 
+-use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\simple_oauth\Attribute\Oauth2Grant;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+@@ -38,7 +38,7 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
+       $namespaces,
+       $module_handler,
+       'Drupal\simple_oauth\Plugin\Oauth2GrantInterface',
+-      Plugin::class,
++      Oauth2Grant::class,
+       'Drupal\simple_oauth\Annotation\Oauth2Grant',
+     );
+ 
+diff --git a/src/Plugin/Oauth2Grant/AuthorizationCode.php b/src/Plugin/Oauth2Grant/AuthorizationCode.php
+--- a/src/Plugin/Oauth2Grant/AuthorizationCode.php
++++ b/src/Plugin/Oauth2Grant/AuthorizationCode.php
+@@ -3,7 +3,9 @@
+ namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
+ 
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\consumers\Entity\Consumer;
++use Drupal\simple_oauth\Attribute\Oauth2Grant;
+ use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
+ use League\OAuth2\Server\Grant\AuthCodeGrant;
+ use League\OAuth2\Server\Grant\GrantTypeInterface;
+@@ -13,12 +15,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * The authorization code grant plugin.
+- *
+- * @Oauth2Grant(
+- *   id = "authorization_code",
+- *   label = @Translation("Authorization Code"),
+- * )
+  */
++#[Oauth2Grant(
++  id: 'authorization_code',
++  label: new TranslatableMarkup('Authorization Code'),
++)]
+ class AuthorizationCode extends Oauth2GrantBase implements ContainerFactoryPluginInterface {
+ 
+   /**
+diff --git a/src/Plugin/Oauth2Grant/ClientCredentials.php b/src/Plugin/Oauth2Grant/ClientCredentials.php
+--- a/src/Plugin/Oauth2Grant/ClientCredentials.php
++++ b/src/Plugin/Oauth2Grant/ClientCredentials.php
+@@ -2,19 +2,20 @@
+ 
+ namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\consumers\Entity\ConsumerInterface;
++use Drupal\simple_oauth\Attribute\Oauth2Grant;
+ use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
+ use League\OAuth2\Server\Grant\ClientCredentialsGrant;
+ use League\OAuth2\Server\Grant\GrantTypeInterface;
+ 
+ /**
+  * The client credentials grant plugin.
+- *
+- * @Oauth2Grant(
+- *   id = "client_credentials",
+- *   label = @Translation("Client Credentials")
+- * )
+  */
++#[Oauth2Grant(
++  id: 'client_credentials',
++  label: new TranslatableMarkup('Client Credentials'),
++)]
+ class ClientCredentials extends Oauth2GrantBase {
+ 
+   /**
+diff --git a/src/Plugin/Oauth2Grant/RefreshToken.php b/src/Plugin/Oauth2Grant/RefreshToken.php
+--- a/src/Plugin/Oauth2Grant/RefreshToken.php
++++ b/src/Plugin/Oauth2Grant/RefreshToken.php
+@@ -3,7 +3,9 @@
+ namespace Drupal\simple_oauth\Plugin\Oauth2Grant;
+ 
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\consumers\Entity\Consumer;
++use Drupal\simple_oauth\Attribute\Oauth2Grant;
+ use Drupal\simple_oauth\Plugin\Oauth2GrantBase;
+ use League\OAuth2\Server\Grant\GrantTypeInterface;
+ use League\OAuth2\Server\Grant\RefreshTokenGrant;
+@@ -12,12 +14,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * The refresh token grant plugin.
+- *
+- * @Oauth2Grant(
+- *   id = "refresh_token",
+- *   label = @Translation("Refresh Token")
+- * )
+  */
++#[Oauth2Grant(
++  id: 'refresh_token',
++  label: new TranslatableMarkup('Refresh Token'),
++)]
+ class RefreshToken extends Oauth2GrantBase implements ContainerFactoryPluginInterface {
+ 
+   /**
+diff --git a/src/Plugin/ScopeProvider/DynamicScopeProvider.php b/src/Plugin/ScopeProvider/DynamicScopeProvider.php
+--- a/src/Plugin/ScopeProvider/DynamicScopeProvider.php
++++ b/src/Plugin/ScopeProvider/DynamicScopeProvider.php
+@@ -2,15 +2,17 @@
+ 
+ namespace Drupal\simple_oauth\Plugin\ScopeProvider;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\simple_oauth\Attribute\ScopeProvider;
++use Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter;
+ use Drupal\simple_oauth\Plugin\ScopeProviderBase;
+ 
+ /**
+  * The Dynamic scope provider.
+- *
+- * @ScopeProvider(
+- *   id = "dynamic",
+- *   label = @Translation("Dynamic (entity)"),
+- *   adapter_class = "Drupal\simple_oauth\Entity\Oauth2ScopeEntityAdapter"
+- * )
+  */
++#[ScopeProvider(
++  id: 'dynamic',
++  label: new TranslatableMarkup('Dynamic (entity)'),
++  adapter_class: Oauth2ScopeEntityAdapter::class,
++)]
+ class DynamicScopeProvider extends ScopeProviderBase {}
+diff --git a/modules/simple_oauth_static_scope/src/Plugin/ScopeProvider/StaticScopeProvider.php b/modules/simple_oauth_static_scope/src/Plugin/ScopeProvider/StaticScopeProvider.php
+--- a/modules/simple_oauth_static_scope/src/Plugin/ScopeProvider/StaticScopeProvider.php
++++ b/modules/simple_oauth_static_scope/src/Plugin/ScopeProvider/StaticScopeProvider.php
+@@ -2,15 +2,17 @@
+ 
+ namespace Drupal\simple_oauth_static_scope\Plugin\ScopeProvider;
+ 
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\simple_oauth\Attribute\ScopeProvider;
+ use Drupal\simple_oauth\Plugin\ScopeProviderBase;
++use Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopePluginAdapter;
+ 
+ /**
+  * The Static scope provider.
+- *
+- * @ScopeProvider(
+- *   id = "static",
+- *   label = @Translation("Static (YAML)"),
+- *   adapter_class = "Drupal\simple_oauth_static_scope\Plugin\Oauth2ScopePluginAdapter"
+- * )
+  */
++#[ScopeProvider(
++  id: 'static',
++  label: new TranslatableMarkup('Static (YAML)'),
++  adapter_class: Oauth2ScopePluginAdapter::class,
++)]
+ class StaticScopeProvider extends ScopeProviderBase {}

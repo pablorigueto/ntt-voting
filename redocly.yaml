@@ -1,0 +1,6 @@
+apis:
+  voting@v1:
+    root: ./docs/openapi/nttdata-voting-v1.yaml
+
+extends:
+  - recommended

@@ -1,0 +1,15 @@
+diff --git a/src/Entities/ScopeEntity.php b/src/Entities/ScopeEntity.php
+index 4a474a2..8b9658b 100644
+--- a/src/Entities/ScopeEntity.php
++++ b/src/Entities/ScopeEntity.php
+@@ -30,7 +30,9 @@ class ScopeEntity implements ScopeEntityInterface, CacheableDependencyInterface
+   public function __construct(Oauth2ScopeInterface $scope) {
+     $this->scope = $scope;
+     $this->setIdentifier($scope->getName());
+-    $this->addCacheableDependency($scope);
++    if ($scope instanceof CacheableDependencyInterface) {
++      $this->addCacheableDependency($scope);
++    }
+   }
+ 
+   /**

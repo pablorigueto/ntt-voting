@@ -1,0 +1,18 @@
+administer nttdata voting:
+  title: 'Administer NTT DATA voting'
+  description: 'Full access to questions, options, votes, and settings.'
+  restrict access: true
+
+manage nttdata voting questions:
+  title: 'Manage NTT DATA voting questions'
+  description: 'Create, edit, archive, and organize questions and options.'
+
+delete nttdata voting content:
+  title: 'Delete NTT DATA voting content'
+  description: 'Delete questions and options that have no recorded votes.'
+  restrict access: true
+
+administer nttdata voting settings:
+  title: 'Administer NTT DATA voting settings'
+  description: 'Enable or disable voting globally.'
+  restrict access: true

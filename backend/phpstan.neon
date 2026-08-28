@@ -1,0 +1,7 @@
+parameters:
+    level: 8
+    paths:
+        - web/modules/custom
+    tmpDir: .phpstan.cache
+    reportUnmatchedIgnoredErrors: true
+    treatPhpDocTypesAsCertain: true

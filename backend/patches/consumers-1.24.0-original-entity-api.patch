@@ -1,0 +1,15 @@
+diff --git a/src/Entity/Consumer.php b/src/Entity/Consumer.php
+index d5c20f0..54c359a 100644
+--- a/src/Entity/Consumer.php
++++ b/src/Entity/Consumer.php
+@@ -72,7 +72,8 @@ class Consumer extends ContentEntityBase implements ConsumerInterface {
+   public function preSave(EntityStorageInterface $storage) {
+     parent::preSave($storage);
+-    $was_not_default = is_null($this->original)
+-      || !$this->original->get('is_default')->value;
++    $original = $this->getOriginal();
++    $was_not_default = $original === NULL
++      || !$original->get('is_default')->value;
+     if ($this->get('is_default')->value && $was_not_default) {
+       // If we are making this the new default consumer.
+       try {

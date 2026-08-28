@@ -1,0 +1,13 @@
+{
+    "patches": {
+        "drupal/simple_oauth": {
+            "Declare the documented OIDC identity return type": "patches/simple_oauth-6.1.1-oidc-return-type.patch",
+            "Guard cacheability for static OAuth scopes": "patches/simple_oauth-6.1.1-static-scope-cacheability.patch",
+            "Enable Drupal 11 attribute discovery in OAuth plugin managers": "patches/simple_oauth-6.1.1-plugin-attribute-discovery.patch",
+            "Migrate OAuth plugin metadata to Drupal attributes": "patches/simple_oauth-6.1.1-plugin-attributes.patch"
+        },
+        "drupal/consumers": {
+            "Use the Drupal 11 original entity API": "patches/consumers-1.24.0-original-entity-api.patch"
+        }
+    }
+}

@@ -1,0 +1,107 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ request }) => {
+  await request.post("http://127.0.0.1:4400/__reset");
+});
+
+test("login, listagem, voto e resultado mantêm tokens fora do navegador", async ({ context, page }) => {
+  const cspErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /content security policy|refused to apply inline style/i.test(message.text())) {
+      cspErrors.push(message.text());
+    }
+  });
+
+  await page.goto("/questions");
+  await expect(page).toHaveURL(/\/login\?returnTo=/);
+  await page.getByRole("link", { name: /Continuar para o Drupal/ }).click();
+
+  await expect(page).toHaveURL(/\/questions$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Votações disponíveis" })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(3);
+
+  const browserStorage = await page.evaluate(() => ({
+    local: Object.keys(localStorage),
+    session: Object.keys(sessionStorage),
+  }));
+  expect(browserStorage).toEqual({ local: [], session: [] });
+
+  const sessionCookie = (await context.cookies()).find(
+    (cookie) => cookie.name === "__Host-nttdata-session",
+  );
+  expect(sessionCookie).toMatchObject({ httpOnly: true, sameSite: "Lax", secure: true });
+
+  await page.getByRole("link", { name: /Acessar votação/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Qual iniciativa");
+  const optionImage = page.getByRole("img", {
+    name: "Formas azuis representando automação",
+  });
+  await expect(optionImage).toBeVisible();
+  await expect
+    .poll(() =>
+      optionImage.evaluate(
+        (image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  const option = page.getByRole("radio", { name: /Automação/ });
+  await option.focus();
+  await page.keyboard.press("Space");
+  await expect(option).toBeChecked();
+  const voteResponsePromise = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().endsWith("/votes"),
+  );
+  await page.getByRole("button", { name: "Confirmar voto" }).dblclick();
+  const voteResponse = await voteResponsePromise;
+
+  expect(voteResponse.status()).toBe(201);
+  expect(voteResponse.headers()["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+
+  await expect(page.getByText("Obrigado por participar")).toBeVisible();
+  await expect(page.getByText("1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: /Automação: 1 voto, 100%/ })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Obrigado por participar")).toBeVisible();
+  const selectedResult = page.getByRole("progressbar", { name: /Automação: 1 voto, 100%/ });
+  await expect(selectedResult).toHaveAttribute("max", "100");
+  await expect(selectedResult).toHaveAttribute("value", "100");
+  await expect(page.getByRole("button", { name: "Confirmar voto" })).toHaveCount(0);
+  expect(cspErrors).toEqual([]);
+
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("voto com resultado oculto permanece confirmado após recarregar", async ({ page }) => {
+  await page.goto("/questions");
+  await page.getByRole("link", { name: /Continuar para o Drupal/ }).click();
+
+  const question = page.getByRole("article").filter({
+    hasText: "Qual melhoria deve ser priorizada sem exibir resultados?",
+  });
+  await question.getByRole("link", { name: "Acessar votação" }).click();
+  const option = page.getByRole("radio", { name: /Melhorar observabilidade/ });
+  await option.focus();
+  await page.keyboard.press("Space");
+  await expect(option).toBeChecked();
+  await page.getByRole("button", { name: "Confirmar voto" }).click();
+  await expect(page.getByText("Obrigado por participar")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Obrigado por participar")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar voto" })).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+});
+
+test("erro da API é traduzido e permite nova tentativa", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: /Continuar para o Drupal/ }).click();
+  await page.getByRole("link", { name: /Acessar votação/ }).nth(1).click();
+  await page.getByText("Enviar voto", { exact: true }).click();
+  await page.getByRole("button", { name: "Confirmar voto" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "Muitas tentativas" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar voto" })).toBeEnabled();
+});

@@ -1,0 +1,149 @@
+name: nttdata-voting
+recipe: drupal11
+
+config:
+  webroot: backend/web
+  php: '8.4'
+  database: mysql:8.4
+  composer_version: 2-latest
+  drush: false
+  xdebug: false
+
+services:
+  appserver:
+    build:
+      - cd /app/backend && composer install --no-interaction --prefer-dist
+    overrides:
+      volumes:
+        - ../nttdata-voting-secrets:/var/www/nttdata-voting-secrets
+        - ./infra/apache/security.conf:/etc/apache2/conf-enabled/zz-nttdata-security.conf:ro
+        - ./infra/php/security.ini:/usr/local/etc/php/conf.d/zzzz-nttdata-security.ini:ro
+  node:
+    type: node:24
+    port: 3000
+    ssl: true
+    sslExpose: false
+    command: until [ -f /tmp/nttdata-voting-node-ready ]; do sleep 1; done; npm run dev -- --hostname 0.0.0.0
+    build:
+      - cd /app/frontend && npm ci --loglevel=error --no-fund --no-update-notifier && node /app/scripts/setup-frontend-env.mjs && touch /tmp/nttdata-voting-node-ready
+    run_as_root:
+      - cd /app/frontend && npx playwright install --with-deps --only-shell chromium
+    overrides:
+      working_dir: /app/frontend
+      environment:
+        DRUPAL_E2E_URL: http://appserver
+        NEXT_TELEMETRY_DISABLED: '1'
+        PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+  redis:
+    type: redis:8
+    persist: true
+
+proxy:
+  node:
+    - frontend.nttdata-voting.lndo.site:3000
+
+tooling:
+  composer:
+    service: appserver
+    dir: /app/backend
+    cmd: composer
+  drush:
+    service: appserver
+    dir: /app/backend
+    cmd: /app/backend/vendor/bin/drush
+  npm:
+    service: node
+    dir: /app/frontend
+    cmd: npm
+  node:
+    service: node
+    dir: /app/frontend
+    cmd: node
+  redis-cli:
+    service: redis
+    cmd: redis-cli
+  php:
+    service: appserver
+    dir: /app/backend
+    cmd: php
+  phpcs:
+    service: appserver
+    dir: /app/backend
+    cmd: /app/backend/vendor/bin/phpcs
+  phpstan:
+    service: appserver
+    dir: /app/backend
+    cmd: /app/backend/vendor/bin/phpstan
+  phpunit:
+    service: appserver
+    dir: /app/backend
+    cmd: sh scripts/run-isolated-tests.sh
+  oauth-keys:
+    service: appserver
+    dir: /app/backend
+    cmd: sh scripts/generate-oauth-keys.sh
+  project-setup:
+    service: appserver
+    dir: /app
+    description: Installs or reconciles Drupal, OAuth, and demonstration data
+    cmd: sh scripts/setup-drupal.sh
+  seed:
+    service: appserver
+    dir: /app/backend
+    description: Creates the idempotent demonstration dataset
+    cmd: /app/backend/vendor/bin/drush nttdata-voting:seed-demo
+  database-sanitize:
+    service: database
+    dir: /app
+    user: root
+    description: Exports the sanitized demonstration database
+    cmd: sh backend/scripts/export-sanitized-database.sh
+  database-validate:
+    service: appserver
+    dir: /app/backend
+    description: Checks the sanitized dump for volatile or test data
+    cmd: sh scripts/validate-sanitized-database.sh
+  database-import-test:
+    service: database
+    dir: /app
+    user: root
+    description: Imports the dump into an isolated temporary database
+    cmd: sh database/verify-import.sh
+  openapi:
+    service: node
+    dir: /app/frontend
+    description: Validates the OpenAPI contract with Redocly
+    cmd: npm run openapi
+  postman-test:
+    service: node
+    dir: /app
+    description: Runs the protected collection with the official Postman CLI
+    cmd: sh scripts/run-postman.sh
+    options:
+      token-file:
+        passthrough: true
+        description: Container path to a file containing a temporary access token
+  test:
+    service: appserver
+    dir: /app/backend
+    description: Runs backend, frontend, and browser test suites
+    cmd: composer test
+  qa:
+    service: appserver
+    dir: /app
+    description: Runs the complete backend, frontend, contract, and browser QA
+    cmd: php scripts/check-delivery-hygiene.php && cd backend && composer validate --strict && composer audit --locked && composer qa
+
+events:
+  post-test:
+    - node: cd /app/frontend && npm run test
+    - node: cd /app/frontend && npm run test:e2e
+  post-qa:
+    - node: cd /app/frontend && npm run lint
+    - node: cd /app/frontend && npm run typecheck
+    - node: cd /app/frontend && npm run test
+    - node: cd /app/frontend && npm run build
+    - node: cd /app/frontend && npm audit
+    - node: cd /app/frontend && npm run openapi
+    - node: cd /app/frontend && npm run test:e2e
+    - node: cd /app/frontend && npm run test:e2e:full-stack

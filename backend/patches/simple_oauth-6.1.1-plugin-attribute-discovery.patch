@@ -1,0 +1,48 @@
+diff --git a/src/Plugin/ScopeProviderManager.php b/src/Plugin/ScopeProviderManager.php
+--- a/src/Plugin/ScopeProviderManager.php
++++ b/src/Plugin/ScopeProviderManager.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\simple_oauth\Plugin;
+ 
++use Drupal\Component\Plugin\Attribute\Plugin;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+@@ -36,7 +37,8 @@ class ScopeProviderManager extends DefaultPluginManager implements ScopeProvider
+       'Plugin/ScopeProvider',
+       $namespaces, $module_handler,
+       'Drupal\simple_oauth\Plugin\ScopeProviderInterface',
+-      'Drupal\simple_oauth\Annotation\ScopeProvider'
++      Plugin::class,
++      'Drupal\simple_oauth\Annotation\ScopeProvider',
+     );
+ 
+     $this->alterInfo('simple_oauth_scope_provider_info');
+diff --git a/src/Plugin/Oauth2GrantManager.php b/src/Plugin/Oauth2GrantManager.php
+--- a/src/Plugin/Oauth2GrantManager.php
++++ b/src/Plugin/Oauth2GrantManager.php
+@@ -2,6 +2,7 @@
+ 
+ namespace Drupal\simple_oauth\Plugin;
+ 
++use Drupal\Component\Plugin\Attribute\Plugin;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+@@ -32,7 +33,14 @@ class Oauth2GrantManager extends DefaultPluginManager implements Oauth2GrantMana
+    * @throws \Exception
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/Oauth2Grant', $namespaces, $module_handler, 'Drupal\simple_oauth\Plugin\Oauth2GrantInterface', 'Drupal\simple_oauth\Annotation\Oauth2Grant');
++    parent::__construct(
++      'Plugin/Oauth2Grant',
++      $namespaces,
++      $module_handler,
++      'Drupal\simple_oauth\Plugin\Oauth2GrantInterface',
++      Plugin::class,
++      'Drupal\simple_oauth\Annotation\Oauth2Grant',
++    );
+ 
+     $this->alterInfo('simple_oauth_oauth2_grant_info');
+     $this->setCacheBackend($cache_backend, 'simple_oauth_oauth2_grant_plugins');

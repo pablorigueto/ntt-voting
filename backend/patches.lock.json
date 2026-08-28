@@ -1,0 +1,59 @@
+{
+    "_hash": "50588905b4d22ffe43f8f020806ff59bd547cb43754ae812b729ac2ca91926ea",
+    "patches": {
+        "drupal/simple_oauth": [
+            {
+                "package": "drupal/simple_oauth",
+                "description": "Declare the documented OIDC identity return type",
+                "url": "patches/simple_oauth-6.1.1-oidc-return-type.patch",
+                "sha256": "f4308e8e3faef830cdd3f2a03fe6a17c0d4f66bab18c74aac8b6088df9417cb3",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/simple_oauth",
+                "description": "Guard cacheability for static OAuth scopes",
+                "url": "patches/simple_oauth-6.1.1-static-scope-cacheability.patch",
+                "sha256": "402be6b2ccbda095808615d42c5e836660dc4503efd3ffde401b087cd9325ef6",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/simple_oauth",
+                "description": "Enable Drupal 11 attribute discovery in OAuth plugin managers",
+                "url": "patches/simple_oauth-6.1.1-plugin-attribute-discovery.patch",
+                "sha256": "1ffe129da00a760ced691e1c86c44a261a3646710a23c873ac6c08d7fa80a744",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/simple_oauth",
+                "description": "Migrate OAuth plugin metadata to Drupal attributes",
+                "url": "patches/simple_oauth-6.1.1-plugin-attributes.patch",
+                "sha256": "545b7b5eb9048fa8ae2f0cacb10bc0c63d3c2e0ac91d96f7eadef7775386b1bd",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
+        "drupal/consumers": [
+            {
+                "package": "drupal/consumers",
+                "description": "Use the Drupal 11 original entity API",
+                "url": "patches/consumers-1.24.0-original-entity-api.patch",
+                "sha256": "ae693e16e13aa7656676839a16171bf0f3252556ce5572b29aa46dcb8848cb6e",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.gz binary
+*.jpeg binary
+*.jpg binary
+*.pdf binary
+*.png binary
+
+backend/patches/*.patch whitespace=-blank-at-eol,-blank-at-eof

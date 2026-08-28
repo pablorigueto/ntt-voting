@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * @file
+ * Installs and updates bounded API metrics storage.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Database\Database;
+use Drupal\nttdata_voting_api\Observability\ApiMetricsStorageSchema;
+
+/**
+ * Implements hook_schema().
+ *
+ * @phpstan-return array<string, array<string, mixed>>
+ */
+function nttdata_voting_api_schema(): array {
+  return [
+    ApiMetricsStorageSchema::TABLE => ApiMetricsStorageSchema::definition(),
+  ];
+}
+
+/**
+ * Replaces lock-protected state metrics with sharded atomic counters.
+ */
+function nttdata_voting_api_update_11001(): string {
+  $database = Database::getConnection();
+  $schema = $database->schema();
+  if (!$schema->tableExists(ApiMetricsStorageSchema::TABLE)) {
+    $schema->createTable(
+      ApiMetricsStorageSchema::TABLE,
+      ApiMetricsStorageSchema::definition(),
+    );
+  }
+
+  $database->delete('key_value')
+    ->condition('collection', 'state')
+    ->condition('name', 'nttdata_voting_api.metrics')
+    ->execute();
+
+  return 'Created sharded atomic API metrics storage.';
+}

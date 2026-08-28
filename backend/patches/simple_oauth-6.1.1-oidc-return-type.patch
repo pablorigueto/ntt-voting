@@ -1,0 +1,13 @@
+diff --git a/src/OpenIdConnect/UserIdentityProvider.php b/src/OpenIdConnect/UserIdentityProvider.php
+index 0a8bff1..c9df672 100644
+--- a/src/OpenIdConnect/UserIdentityProvider.php
++++ b/src/OpenIdConnect/UserIdentityProvider.php
+@@ -48,6 +48,8 @@ class UserIdentityProvider implements IdentityProviderInterface {
+ 
+   /**
+    * {@inheritdoc}
++   *
++   * @return \League\OAuth2\Server\Entities\UserEntityInterface&\OpenIDConnectServer\Entities\ClaimSetInterface
+    */
+   public function getUserEntityByIdentifier($identifier) {
+     $user = $this->entityTypeManager->getStorage('user')->load($identifier);

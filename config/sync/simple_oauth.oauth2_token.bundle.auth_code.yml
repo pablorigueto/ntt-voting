@@ -1,0 +1,10 @@
+uuid: 814a945c-5f4e-45a4-a6d4-6cb8f3200a52
+langcode: en
+status: true
+dependencies: {  }
+_core:
+  default_config_hash: zlxpI1nUDS46lrOkyHiD-72D5OFvlADLiyXT5B1iErk
+id: auth_code
+label: 'Auth code'
+description: 'The auth code type.'
+locked: true

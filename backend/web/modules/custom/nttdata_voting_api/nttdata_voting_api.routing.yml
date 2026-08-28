@@ -1,0 +1,65 @@
+nttdata_voting_api.question_collection:
+  path: '/api/v1/questions'
+  defaults:
+    _controller: 'Drupal\nttdata_voting_api\Controller\QuestionCollectionController'
+    _format: 'json'
+  requirements:
+    _permission: 'access nttdata voting api'
+  methods: [GET]
+  options:
+    _auth: ['oauth2']
+
+nttdata_voting_api.question_detail:
+  path: '/api/v1/questions/{uuid}'
+  defaults:
+    _controller: 'Drupal\nttdata_voting_api\Controller\QuestionDetailController'
+    _format: 'json'
+  requirements:
+    _permission: 'access nttdata voting api'
+  methods: [GET]
+  options:
+    _auth: ['oauth2']
+
+nttdata_voting_api.vote_create:
+  path: '/api/v1/questions/{uuid}/votes'
+  defaults:
+    _controller: 'Drupal\nttdata_voting_api\Controller\VoteController'
+    _format: 'json'
+  requirements:
+    _permission: 'cast nttdata voting api vote'
+  methods: [POST]
+  options:
+    _auth: ['oauth2']
+
+nttdata_voting_api.question_results:
+  path: '/api/v1/questions/{uuid}/results'
+  defaults:
+    _controller: 'Drupal\nttdata_voting_api\Controller\QuestionResultsController'
+    _format: 'json'
+  requirements:
+    _permission: 'view nttdata voting api results'
+  methods: [GET]
+  options:
+    _auth: ['oauth2']
+
+nttdata_voting_api.oauth_session_revoke:
+  path: '/oauth/nttdata/revoke-session'
+  defaults:
+    _controller: 'Drupal\nttdata_voting_api\Controller\OAuthSessionRevocationController'
+    _format: 'json'
+  requirements:
+    _permission: 'access nttdata voting api'
+  methods: [POST]
+  options:
+    _auth: ['oauth2']
+    no_cache: TRUE
+
+nttdata_voting_api.oauth_logout:
+  path: '/oauth/nttdata/logout'
+  defaults:
+    _form: 'Drupal\nttdata_voting_api\Form\OAuthLogoutConfirmForm'
+    _title: 'Log out'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+  options:
+    no_cache: TRUE

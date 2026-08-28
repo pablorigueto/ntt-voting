@@ -1,0 +1,26 @@
+uuid: c83b2ec1-5ee9-40a1-b840-7f5f5468d59f
+langcode: en
+status: true
+dependencies:
+  config:
+    - filter.format.basic_html
+  module:
+    - file
+    - filter
+    - nttdata_voting_api
+    - simple_oauth
+    - system
+_core:
+  default_config_hash: wkW7P5A53YhGmsgamrmTbfwpZrqdnPYiJdoAZQtdmJg
+id: authenticated
+label: 'Authenticated user'
+weight: 1
+is_admin: false
+permissions:
+  - 'access content'
+  - 'access nttdata voting api'
+  - 'cast nttdata voting api vote'
+  - 'delete own files'
+  - 'grant simple_oauth codes'
+  - 'use text format basic_html'
+  - 'view nttdata voting api results'

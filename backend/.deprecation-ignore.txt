@@ -1,0 +1,6 @@
+# Simple OAuth 6.1.1 and Consumers 1.24.0 still use annotations that Drupal
+# removes only in future major versions. Keep every pattern package-specific.
+%Using @EntityType annotation for plugin with ID (?:consumer|oauth2_scope|oauth2_token|oauth2_token_type) is deprecated and is removed from drupal:13\.0\.0\.%
+%Using @FieldType annotation for plugin with ID oauth2_scope_reference is deprecated and is removed from drupal:13\.0\.0\.%
+%Using @Constraint annotation for plugin with ID (?:Oauth2RedirectUri|Oauth2ScopeReference) is deprecated and is removed from drupal:13\.0\.0\.%
+%Providing template_preprocess_consumer\(\) is deprecated in drupal:11\.3\.0 and is removed from drupal:12\.0\.0\.%
