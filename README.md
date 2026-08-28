@@ -18,7 +18,7 @@ Pre-requisitos: Docker Desktop, Lando 3.26 ou superior e Git.
 
 ```bash
 git clone https://github.com/pablorigueto/ntt-voting.git ntt-voting
-cd nttdata-voting
+cd ntt-voting
 lando rebuild -y
 lando project-setup
 ```
